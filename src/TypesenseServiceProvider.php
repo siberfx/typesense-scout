@@ -3,6 +3,7 @@
 namespace Siberfx\Typesense;
 
 use Siberfx\Typesense\Classes\CollectionIndexCache;
+use Siberfx\Typesense\Console\CheckCommand;
 use Siberfx\Typesense\Engines\TypesenseEngine;
 use Siberfx\Typesense\Mixin\BuilderMixin;
 use Siberfx\Typesense\Standalone\TypesenseManager;
@@ -37,6 +38,8 @@ class TypesenseServiceProvider extends ServiceProvider
         $this->registerMacros();
 
         if ($this->app->runningInConsole()) {
+            $this->commands([CheckCommand::class]);
+
             $this->publishes([
                 __DIR__ . '/../config/typesense.php' => $this->app->configPath('typesense.php'),
             ], 'typesense-config');

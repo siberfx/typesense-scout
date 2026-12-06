@@ -50,6 +50,7 @@
         "php": "^8.3",
         "laravel/scout": "^11.9",
         "illuminate/bus": "^12.69|^13.30",
+        "illuminate/console": "^12.69|^13.30",
         "illuminate/contracts": "^12.69|^13.30",
         "illuminate/database": "^12.69|^13.30",
         "illuminate/pagination": "^12.69|^13.30",
