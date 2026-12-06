@@ -2,6 +2,7 @@
 
 namespace Siberfx\Typesense;
 
+use Siberfx\Typesense\Classes\CollectionIndexCache;
 use Siberfx\Typesense\Engines\TypesenseEngine;
 use Siberfx\Typesense\Mixin\BuilderMixin;
 use Siberfx\Typesense\Standalone\TypesenseManager;
@@ -53,7 +54,13 @@ class TypesenseServiceProvider extends ServiceProvider
                 Config::get('typesense', []),
             );
 
-            return new Typesense(new Client($settings), $settings['api_key']);
+            $ttl = Config::get('typesense.collection_cache_ttl');
+
+            return new Typesense(
+                new Client($settings),
+                $settings['api_key'],
+                new CollectionIndexCache(is_numeric($ttl) && $ttl > 0 ? (float) $ttl : null),
+            );
         });
 
         $this->app->alias(Typesense::class, 'typesense');

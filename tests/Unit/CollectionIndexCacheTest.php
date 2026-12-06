@@ -76,3 +76,46 @@ test('forget all clears every entry', function () {
 
     expect($calls)->toBe(2);
 });
+
+test('a handle is resolved again once its ttl has passed', function () {
+    $now = 1000.0;
+    $cache = new CollectionIndexCache(60, function () use (&$now) { return $now; });
+    $calls = 0;
+    $resolve = function () use (&$calls) {
+        $calls++;
+
+        return $this->collection();
+    };
+
+    $cache->remember('todos', $resolve);
+    $now += 59;
+    $cache->remember('todos', $resolve);
+    expect($calls)->toBe(1);
+
+    $now += 2;
+    $cache->remember('todos', $resolve);
+    expect($calls)->toBe(2);
+});
+
+test('the typesense wrapper can forget every cached collection', function () {
+    $cache = new CollectionIndexCache();
+    $typesense = new \Siberfx\Typesense\Typesense(
+        new \Typesense\Client(['api_key' => 'xyz', 'nodes' => [['host' => 'localhost', 'port' => '8108', 'protocol' => 'http']]]),
+        null,
+        $cache,
+    );
+    $calls = 0;
+    $resolve = function () use (&$calls) {
+        $calls++;
+
+        return $this->collection();
+    };
+
+    $cache->remember('a', $resolve);
+    $cache->remember('b', $resolve);
+    $typesense->forgetAllCollections();
+    $cache->remember('a', $resolve);
+    $cache->remember('b', $resolve);
+
+    expect($calls)->toBe(4);
+});

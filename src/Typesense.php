@@ -45,11 +45,12 @@ class Typesense
      * @param \Typesense\Client $client
      * @param string|null       $apiKey The client's own API key. When given, it is
      *                                  refused as the parent of a scoped search key.
+     * @param CollectionIndexCache|null $collectionCache Defaults to a cache without TTL.
      */
-    public function __construct(Client $client, ?string $apiKey = null)
+    public function __construct(Client $client, ?string $apiKey = null, ?CollectionIndexCache $collectionCache = null)
     {
         $this->client = $client;
-        $this->collectionCache = new CollectionIndexCache();
+        $this->collectionCache = $collectionCache ?? new CollectionIndexCache();
         $this->parentKeyGuard = new ParentKeyGuard($apiKey);
     }
 
@@ -170,6 +171,15 @@ class Typesense
     public function forgetCollection(string $collectionName): void
     {
         $this->collectionCache->forget($collectionName);
+    }
+
+    /**
+     * Drop every cached collection handle, e.g. after collections were
+     * recreated by a deploy or a reindex in another process.
+     */
+    public function forgetAllCollections(): void
+    {
+        $this->collectionCache->forgetAll();
     }
 
     /**

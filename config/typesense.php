@@ -63,6 +63,20 @@ return [
         'log_errors'   => env('TYPESENSE_LOG_ERRORS', true),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Collection Handle Cache TTL
+    |--------------------------------------------------------------------------
+    |
+    | The Scout engine remembers which collections exist for the life of the
+    | PHP process. In long-running workers (queues, Octane), set a TTL in
+    | seconds so a collection dropped and recreated elsewhere is looked up
+    | again. Null keeps handles for the whole process.
+    |
+    */
+
+    'collection_cache_ttl' => env('TYPESENSE_COLLECTION_CACHE_TTL'),
+
     'connections' => [
 
         'default' => [

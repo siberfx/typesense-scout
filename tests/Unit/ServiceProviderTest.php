@@ -69,3 +69,13 @@ test('the scout engine shares the typesense singleton', function () {
     expect((new ReflectionProperty(TypesenseEngine::class, 'typesense'))->getValue($engine))
         ->toBe($app->make(Typesense::class));
 });
+
+test('the collection cache ttl comes from typesense config', function () {
+    $app = $this->bootedApp();
+    $app['config']->set('typesense.collection_cache_ttl', '120');
+    $app->forgetInstance(Typesense::class);
+
+    $cache = (new ReflectionProperty(Typesense::class, 'collectionCache'))->getValue($app->make(Typesense::class));
+
+    expect((new ReflectionProperty($cache, 'ttlSeconds'))->getValue($cache))->toBe(120.0);
+});
