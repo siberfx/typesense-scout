@@ -11,7 +11,6 @@ use Typesense\Client;
  * The analytics rule helpers must use the v30 API (typesense-php 6.x), which
  * has no rules()->upsert(): upserts are a PUT to /analytics/rules/{name}.
  */
-
 trait AnalyticsRulesTestHelpers
 {
     protected function typesense(ApiCall $apiCall): Typesense

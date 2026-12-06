@@ -4,8 +4,9 @@ namespace Siberfx\Typesense;
 
 use BadMethodCallException;
 use Closure;
+use Http\Client\Exception;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
-use Typesense\Exceptions\TypesenseClientError;
 use Siberfx\Typesense\Classes\CollectionIndexCache;
 use Siberfx\Typesense\Classes\TypesenseDocumentIndexResponse;
 use Siberfx\Typesense\Scout\ScopedSearch;
@@ -14,21 +15,19 @@ use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Client;
 use Typesense\Collection;
 use Typesense\Document;
+use Typesense\Exceptions\ConfigError;
 use Typesense\Exceptions\ObjectNotFound;
+use Typesense\Exceptions\TypesenseClientError;
 
 /**
  * Class Typesense
  *
- * @package Siberfx\Typesense
  * @date    4/5/20
  *
  * @author  Selim Görmüş <info@siberfx.com>
  */
 class Typesense
 {
-    /**
-     * @var \Typesense\Client
-     */
     private Client $client;
 
     /**
@@ -42,21 +41,17 @@ class Typesense
     /**
      * Typesense constructor.
      *
-     * @param \Typesense\Client $client
-     * @param string|null       $apiKey The client's own API key. When given, it is
-     *                                  refused as the parent of a scoped search key.
-     * @param CollectionIndexCache|null $collectionCache Defaults to a cache without TTL.
+     * @param  string|null  $apiKey  The client's own API key. When given, it is
+     *                               refused as the parent of a scoped search key.
+     * @param  CollectionIndexCache|null  $collectionCache  Defaults to a cache without TTL.
      */
     public function __construct(Client $client, ?string $apiKey = null, ?CollectionIndexCache $collectionCache = null)
     {
         $this->client = $client;
-        $this->collectionCache = $collectionCache ?? new CollectionIndexCache();
+        $this->collectionCache = $collectionCache ?? new CollectionIndexCache;
         $this->parentKeyGuard = new ParentKeyGuard($apiKey);
     }
 
-    /**
-     * @return \Typesense\Client
-     */
     public function getClient(): Client
     {
         return $this->client;
@@ -68,11 +63,9 @@ class Typesense
      * The key applies only to the search returned by ScopedSearch::search();
      * no process-wide engine is changed.
      *
-     * @param class-string<\Illuminate\Database\Eloquent\Model> $modelClass
-     * @param string $key
-     * @param bool $softDelete
+     * @param  class-string<Model>  $modelClass
      *
-     * @throws \Typesense\Exceptions\ConfigError
+     * @throws ConfigError
      */
     public function scopedSearch(string $modelClass, string $key, bool $softDelete = false): ScopedSearch
     {
@@ -88,23 +81,19 @@ class Typesense
      * @deprecated Removed behaviour: this used to replace the Scout engine for the
      *             whole process, so the key leaked into later searches.
      *
-     * @throws \BadMethodCallException Always. Use Model::setScopedApiKey($key)->search(...).
+     * @throws BadMethodCallException Always. Use Model::setScopedApiKey($key)->search(...).
      */
     public function setScopedApiKey($key): void
     {
         throw new BadMethodCallException(
             'Typesense::setScopedApiKey() was removed because it changed the search engine for the whole process. '
-            . 'Use Model::setScopedApiKey($key)->search(...), which applies the key to that search only.'
+            .'Use Model::setScopedApiKey($key)->search(...), which applies the key to that search only.'
         );
     }
 
     /**
-     * @param $model
-     *
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return \Typesense\Collection
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     private function getOrCreateCollectionFromModel($model): Collection
     {
@@ -130,12 +119,8 @@ class Typesense
     }
 
     /**
-     * @param $model
-     *
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return \Typesense\Collection
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function getCollectionIndex($model): Collection
     {
@@ -149,10 +134,8 @@ class Typesense
      * Run an operation on a model's collection. If the cached collection has been
      * dropped by another process, forget it and retry once against a fresh lookup.
      *
-     * @param mixed $model
-     * @param Closure(Collection): mixed $operation
-     *
-     * @return mixed
+     * @param  mixed  $model
+     * @param  Closure(Collection): mixed  $operation
      */
     public function withCollection($model, Closure $operation): mixed
     {
@@ -183,30 +166,20 @@ class Typesense
     }
 
     /**
-     * @param \Typesense\Collection $collectionIndex
-     * @param                       $array
-     *
-     * @throws \Typesense\Exceptions\ObjectNotFound
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return \Siberfx\Typesense\Classes\TypesenseDocumentIndexResponse
+     * @throws ObjectNotFound
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertDocument(Collection $collectionIndex, $array): TypesenseDocumentIndexResponse
     {
         return new TypesenseDocumentIndexResponse(200, true, null, $collectionIndex->getDocuments()
-                                                                                   ->upsert($array));
+            ->upsert($array));
     }
 
     /**
-     * @param \Typesense\Collection $collectionIndex
-     * @param                       $modelId
-     *
-     * @throws \Typesense\Exceptions\ObjectNotFound
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return array
+     * @throws ObjectNotFound
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteDocument(Collection $collectionIndex, $modelId): array
     {
@@ -226,40 +199,29 @@ class Typesense
     }
 
     /**
-     * @param \Typesense\Collection $collectionIndex
-     * @param array                 $query
-     *
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return array
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteDocuments(Collection $collectionIndex, array $query): array
     {
         return $collectionIndex->getDocuments()
-                               ->delete($query);
+            ->delete($query);
     }
 
     /**
-     * @param \Typesense\Collection $collectionIndex
-     * @param                       $documents
-     * @param string                $action
-     *
      * @throws \JsonException
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return \Illuminate\Support\Collection
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function importDocuments(Collection $collectionIndex, $documents, string $action = 'upsert'): \Illuminate\Support\Collection
     {
         $importedDocuments = $collectionIndex->getDocuments()
-                                             ->import($documents, ['action' => $action]);
+            ->import($documents, ['action' => $action]);
 
         $result = [];
         $failures = [];
         foreach ($importedDocuments as $row => $importedDocument) {
-            if (!$importedDocument['success']) {
+            if (! $importedDocument['success']) {
                 $failures[$row] = (string) ($importedDocument['error'] ?? 'unknown error');
 
                 continue;
@@ -278,8 +240,8 @@ class Typesense
     /**
      * Describe every failed row of a batch import, listing at most ten of them.
      *
-     * @param array<int, string> $failures Error message keyed by row position.
-     * @param int $total Number of documents in the batch.
+     * @param  array<int, string>  $failures  Error message keyed by row position.
+     * @param  int  $total  Number of documents in the batch.
      */
     private static function importFailureMessage(array $failures, int $total): string
     {
@@ -302,13 +264,9 @@ class Typesense
     }
 
     /**
-     * @param string $collectionName
-     *
-     * @throws \Typesense\Exceptions\ObjectNotFound
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
-     *
-     * @return array
+     * @throws ObjectNotFound
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteCollection(string $collectionName): array
     {
@@ -319,12 +277,8 @@ class Typesense
     }
 
     /**
-     * @param array $searchRequests
-     * @param array $commonSearchParams
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function multiSearch(array $searchRequests, array $commonSearchParams): array
     {
@@ -339,12 +293,11 @@ class Typesense
      * via HMAC — no API call is made. Use the result as the `api_key` for
      * search-only clients.
      *
-     * @param string $searchKey  A parent search-only API key. The client's own
-     *                           (admin) key is refused.
-     * @param array  $parameters Embedded search parameters, e.g.
-     *                           ['filter_by' => 'company_id:42', 'expires_at' => ...].
+     * @param  string  $searchKey  A parent search-only API key. The client's own
+     *                             (admin) key is refused.
+     * @param  array  $parameters  Embedded search parameters, e.g.
+     *                             ['filter_by' => 'company_id:42', 'expires_at' => ...].
      *
-     * @return string
      * @throws \JsonException
      * @throws \InvalidArgumentException When $searchKey is the client's own key.
      */
@@ -358,12 +311,11 @@ class Typesense
     /**
      * Create a new Typesense API key.
      *
-     * @param array $schema The key schema, e.g.
-     *                      ['description' => '...', 'actions' => ['documents:search'], 'collections' => ['*']].
+     * @param  array  $schema  The key schema, e.g.
+     *                         ['description' => '...', 'actions' => ['documents:search'], 'collections' => ['*']].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function createApiKey(array $schema): array
     {
@@ -373,9 +325,8 @@ class Typesense
     /**
      * Retrieve all API keys (values are not returned, only prefixes).
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveApiKeys(): array
     {
@@ -385,11 +336,9 @@ class Typesense
     /**
      * Retrieve a single API key.
      *
-     * @param int $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveApiKey(int $id): array
     {
@@ -399,11 +348,9 @@ class Typesense
     /**
      * Delete an API key.
      *
-     * @param int $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteApiKey(int $id): array
     {
@@ -422,12 +369,10 @@ class Typesense
     /**
      * Create or update a synonym set.
      *
-     * @param string $name
-     * @param array  $config e.g. ['items' => [['id' => 'coat', 'synonyms' => ['coat', 'jacket']]]].
+     * @param  array  $config  e.g. ['items' => [['id' => 'coat', 'synonyms' => ['coat', 'jacket']]]].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertSynonymSet(string $name, array $config): array
     {
@@ -437,9 +382,8 @@ class Typesense
     /**
      * Retrieve all synonym sets.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveSynonymSets(): array
     {
@@ -449,11 +393,9 @@ class Typesense
     /**
      * Retrieve a single synonym set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveSynonymSet(string $name): array
     {
@@ -463,11 +405,9 @@ class Typesense
     /**
      * Delete a synonym set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteSynonymSet(string $name): array
     {
@@ -487,12 +427,10 @@ class Typesense
     /**
      * Create or update a curation set.
      *
-     * @param string $name
-     * @param array  $config e.g. ['items' => [['id' => 'pin-apple', 'rule' => [...], 'includes' => [...]]]].
+     * @param  array  $config  e.g. ['items' => [['id' => 'pin-apple', 'rule' => [...], 'includes' => [...]]]].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertCurationSet(string $name, array $config): array
     {
@@ -502,9 +440,8 @@ class Typesense
     /**
      * Retrieve all curation sets.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveCurationSets(): array
     {
@@ -514,11 +451,9 @@ class Typesense
     /**
      * Retrieve a single curation set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveCurationSet(string $name): array
     {
@@ -528,11 +463,9 @@ class Typesense
     /**
      * Delete a curation set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteCurationSet(string $name): array
     {
@@ -542,13 +475,10 @@ class Typesense
     /**
      * Create or update a single rule in a curation set.
      *
-     * @param string $name
-     * @param string $itemId
-     * @param array  $item e.g. ['rule' => ['query' => 'apple', 'match' => 'exact'], 'includes' => [...]].
+     * @param  array  $item  e.g. ['rule' => ['query' => 'apple', 'match' => 'exact'], 'includes' => [...]].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertCurationSetItem(string $name, string $itemId, array $item): array
     {
@@ -558,11 +488,9 @@ class Typesense
     /**
      * Retrieve all rules in a curation set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveCurationSetItems(string $name): array
     {
@@ -572,12 +500,9 @@ class Typesense
     /**
      * Retrieve a single rule in a curation set.
      *
-     * @param string $name
-     * @param string $itemId
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveCurationSetItem(string $name, string $itemId): array
     {
@@ -587,12 +512,9 @@ class Typesense
     /**
      * Delete a single rule from a curation set.
      *
-     * @param string $name
-     * @param string $itemId
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteCurationSetItem(string $name, string $itemId): array
     {
@@ -616,13 +538,10 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global synonym sets
      *             (TypesenseDirect::synonymSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     * @param string $synonymId
-     * @param array  $config e.g. ['synonyms' => ['blazer', 'coat', 'jacket']].
+     * @param  array  $config  e.g. ['synonyms' => ['blazer', 'coat', 'jacket']].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertSynonym(string $collectionName, string $synonymId, array $config): array
     {
@@ -635,11 +554,8 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global synonym sets
      *             (TypesenseDirect::synonymSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveSynonyms(string $collectionName): array
     {
@@ -652,12 +568,8 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global synonym sets
      *             (TypesenseDirect::synonymSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     * @param string $synonymId
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveSynonym(string $collectionName, string $synonymId): array
     {
@@ -670,12 +582,8 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global synonym sets
      *             (TypesenseDirect::synonymSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     * @param string $synonymId
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteSynonym(string $collectionName, string $synonymId): array
     {
@@ -699,13 +607,10 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global curation sets
      *             (TypesenseDirect::curationSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     * @param string $overrideId
-     * @param array  $config e.g. ['rule' => [...], 'includes' => [...], 'excludes' => [...]].
+     * @param  array  $config  e.g. ['rule' => [...], 'includes' => [...], 'excludes' => [...]].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertOverride(string $collectionName, string $overrideId, array $config): array
     {
@@ -718,11 +623,8 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global curation sets
      *             (TypesenseDirect::curationSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveOverrides(string $collectionName): array
     {
@@ -735,12 +637,8 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global curation sets
      *             (TypesenseDirect::curationSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     * @param string $overrideId
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveOverride(string $collectionName, string $overrideId): array
     {
@@ -753,12 +651,8 @@ class Typesense
      * @deprecated Removed in Typesense server v30; use global curation sets
      *             (TypesenseDirect::curationSets()). Works only on server < 30.
      *
-     * @param string $collectionName
-     * @param string $overrideId
-     *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteOverride(string $collectionName, string $overrideId): array
     {
@@ -774,12 +668,10 @@ class Typesense
     /**
      * Create or update a collection alias.
      *
-     * @param string $name
-     * @param array  $mapping e.g. ['collection_name' => 'products_v2'].
+     * @param  array  $mapping  e.g. ['collection_name' => 'products_v2'].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertAlias(string $name, array $mapping): array
     {
@@ -789,9 +681,8 @@ class Typesense
     /**
      * Retrieve all collection aliases.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveAliases(): array
     {
@@ -801,11 +692,9 @@ class Typesense
     /**
      * Retrieve a single collection alias.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveAlias(string $name): array
     {
@@ -815,11 +704,9 @@ class Typesense
     /**
      * Delete a collection alias.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteAlias(string $name): array
     {
@@ -835,14 +722,12 @@ class Typesense
     /**
      * Create or update an analytics rule.
      *
-     * @param string $ruleName
-     * @param array  $params v30 rule, e.g. ['type' => 'popular_queries',
-     *                       'collection' => 'products', 'event_type' => 'search',
-     *                       'params' => [...]].
+     * @param  array  $params  v30 rule, e.g. ['type' => 'popular_queries',
+     *                         'collection' => 'products', 'event_type' => 'search',
+     *                         'params' => [...]].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertAnalyticsRule(string $ruleName, array $params): array
     {
@@ -853,9 +738,8 @@ class Typesense
     /**
      * Retrieve all analytics rules.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveAnalyticsRules(): array
     {
@@ -865,11 +749,9 @@ class Typesense
     /**
      * Retrieve a single analytics rule.
      *
-     * @param string $ruleName
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveAnalyticsRule(string $ruleName): array
     {
@@ -879,11 +761,9 @@ class Typesense
     /**
      * Delete an analytics rule.
      *
-     * @param string $ruleName
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteAnalyticsRule(string $ruleName): array
     {
@@ -899,11 +779,10 @@ class Typesense
     /**
      * Send an analytics event (click, conversion, visit, ...).
      *
-     * @param array $event e.g. ['name' => 'product_clicks', 'event_type' => 'click', 'data' => [...]].
+     * @param  array  $event  e.g. ['name' => 'product_clicks', 'event_type' => 'click', 'data' => [...]].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function createAnalyticsEvent(array $event): array
     {
@@ -913,11 +792,10 @@ class Typesense
     /**
      * Retrieve analytics events for a user.
      *
-     * @param array $params e.g. ['user_id' => 'u1', 'name' => 'product_clicks', 'n' => 10].
+     * @param  array  $params  e.g. ['user_id' => 'u1', 'name' => 'product_clicks', 'n' => 10].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveAnalyticsEvents(array $params): array
     {
@@ -933,12 +811,10 @@ class Typesense
     /**
      * Create or update a search preset.
      *
-     * @param string $presetName
-     * @param array  $presetsData e.g. ['value' => ['query_by' => 'name', 'sort_by' => '_text_match:desc']].
+     * @param  array  $presetsData  e.g. ['value' => ['query_by' => 'name', 'sort_by' => '_text_match:desc']].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertPreset(string $presetName, array $presetsData): array
     {
@@ -948,9 +824,8 @@ class Typesense
     /**
      * Retrieve all search presets.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrievePresets(): array
     {
@@ -960,11 +835,9 @@ class Typesense
     /**
      * Retrieve a single search preset.
      *
-     * @param string $presetName
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrievePreset(string $presetName): array
     {
@@ -974,11 +847,9 @@ class Typesense
     /**
      * Delete a search preset.
      *
-     * @param string $presetName
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deletePreset(string $presetName): array
     {
@@ -994,12 +865,10 @@ class Typesense
     /**
      * Create or update a stopwords set.
      *
-     * @param string $name
-     * @param array  $config e.g. ['stopwords' => ['a', 'the'], 'locale' => 'en'].
+     * @param  array  $config  e.g. ['stopwords' => ['a', 'the'], 'locale' => 'en'].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertStopword(string $name, array $config): array
     {
@@ -1009,9 +878,8 @@ class Typesense
     /**
      * Retrieve all stopwords sets.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveStopwords(): array
     {
@@ -1021,11 +889,9 @@ class Typesense
     /**
      * Retrieve a single stopwords set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveStopword(string $name): array
     {
@@ -1035,11 +901,9 @@ class Typesense
     /**
      * Delete a stopwords set.
      *
-     * @param string $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteStopword(string $name): array
     {
@@ -1055,12 +919,10 @@ class Typesense
     /**
      * Create or update a stemming dictionary.
      *
-     * @param string $id
-     * @param array  $wordRootCombinations e.g. [['word' => 'people', 'root' => 'person']].
+     * @param  array  $wordRootCombinations  e.g. [['word' => 'people', 'root' => 'person']].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function upsertStemmingDictionary(string $id, array $wordRootCombinations): array
     {
@@ -1070,9 +932,8 @@ class Typesense
     /**
      * Retrieve all stemming dictionaries.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveStemmingDictionaries(): array
     {
@@ -1082,11 +943,9 @@ class Typesense
     /**
      * Retrieve a single stemming dictionary.
      *
-     * @param string $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveStemmingDictionary(string $id): array
     {
@@ -1102,11 +961,10 @@ class Typesense
     /**
      * Create a conversation model (used for conversational / RAG search).
      *
-     * @param array $params e.g. ['model_name' => 'openai/gpt-3.5-turbo', 'api_key' => '...', 'history_collection' => '...'].
+     * @param  array  $params  e.g. ['model_name' => 'openai/gpt-3.5-turbo', 'api_key' => '...', 'history_collection' => '...'].
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function createConversationModel(array $params): array
     {
@@ -1116,9 +974,8 @@ class Typesense
     /**
      * Retrieve all conversation models.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveConversationModels(): array
     {
@@ -1128,11 +985,9 @@ class Typesense
     /**
      * Retrieve a single conversation model.
      *
-     * @param string $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveConversationModel(string $id): array
     {
@@ -1142,12 +997,9 @@ class Typesense
     /**
      * Update a conversation model.
      *
-     * @param string $id
-     * @param array  $params
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function updateConversationModel(string $id, array $params): array
     {
@@ -1157,11 +1009,9 @@ class Typesense
     /**
      * Delete a conversation model.
      *
-     * @param string $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteConversationModel(string $id): array
     {
@@ -1177,11 +1027,9 @@ class Typesense
     /**
      * Create a natural language search model.
      *
-     * @param array $params
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function createNLSearchModel(array $params): array
     {
@@ -1191,9 +1039,8 @@ class Typesense
     /**
      * Retrieve all natural language search models.
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveNLSearchModels(): array
     {
@@ -1203,11 +1050,9 @@ class Typesense
     /**
      * Retrieve a single natural language search model.
      *
-     * @param string $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function retrieveNLSearchModel(string $id): array
     {
@@ -1217,12 +1062,9 @@ class Typesense
     /**
      * Update a natural language search model.
      *
-     * @param string $id
-     * @param array  $params
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function updateNLSearchModel(string $id, array $params): array
     {
@@ -1232,11 +1074,9 @@ class Typesense
     /**
      * Delete a natural language search model.
      *
-     * @param string $id
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
-     * @throws \Http\Client\Exception
+     * @throws TypesenseClientError
+     * @throws Exception
      */
     public function deleteNLSearchModel(string $id): array
     {

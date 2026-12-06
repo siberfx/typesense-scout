@@ -10,7 +10,6 @@ use Siberfx\Typesense\Engines\TypesenseEngine;
  * Regression tests for search parameter filtering, grouped-hit id extraction
  * and the per-query engine state reset. All pure logic — no server required.
  */
-
 trait TypesenseEngineSearchParamsTestHelpers
 {
     protected function engine(): TypesenseEngine
@@ -21,7 +20,8 @@ trait TypesenseEngineSearchParamsTestHelpers
 
     protected function builder(string $query): Builder
     {
-        $model = new class {
+        $model = new class
+        {
             public function typesenseQueryBy(): array
             {
                 return ['name'];

@@ -11,7 +11,6 @@ use Siberfx\Typesense\Typesense;
  * Pure-logic tests for the Typesense filter builder. These exercise the
  * `filter_by` string generation without requiring a running Typesense server.
  */
-
 trait TypesenseEngineFilterTestHelpers
 {
     /**

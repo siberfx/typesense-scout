@@ -12,15 +12,12 @@ use Siberfx\Typesense\Scout\ScopedSearch;
 use Siberfx\Typesense\Typesense;
 use Typesense\Client;
 
-class ScopedSearchStubModel extends Model
-{
-}
+class ScopedSearchStubModel extends Model {}
 
 /**
  * A scoped search key must apply to the search it was set for, never to other
  * searches in the same process (queue workers, Octane, long-running commands).
  */
-
 trait ScopedSearchTestHelpers
 {
     protected function client(string $apiKey): Client
@@ -93,7 +90,6 @@ test('soft delete flag is applied to the builder', function () {
 test('the facade no longer changes the process wide engine', function () {
     expect(function () {
         $typesense = new Typesense($this->client('parent-key'));
-
 
         $typesense->setScopedApiKey('tenant-key');
     })->toThrow(BadMethodCallException::class, 'setScopedApiKey');

@@ -11,9 +11,7 @@ use Illuminate\Support\Arr;
  */
 class ArrayConfig implements ArrayAccess
 {
-    public function __construct(private array $items = [])
-    {
-    }
+    public function __construct(private array $items = []) {}
 
     public function get($key, $default = null): mixed
     {

@@ -3,7 +3,9 @@
 namespace Siberfx\Typesense\Tests\Integration;
 
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Laravel\Scout\Builder;
 use Siberfx\Typesense\Engines\TypesenseEngine;
+use Typesense\Exceptions\ObjectNotFound;
 
 uses(IntegrationServer::class);
 
@@ -11,17 +13,15 @@ uses(IntegrationServer::class);
  * Scout engine index maintenance against a real server: removing models,
  * flushing collections and counting matches.
  */
-
 trait EngineLifecycleIntegrationTestHelpers
 {
     protected const COLLECTION = 'integration_engine_lifecycle';
 
     protected function model(int|string $key = 0): object
     {
-        return new class($key, self::COLLECTION, new TypesenseEngine($this->typesense)) {
-            public function __construct(private int|string $key, private string $collection, private TypesenseEngine $engine)
-            {
-            }
+        return new class($key, self::COLLECTION, new TypesenseEngine($this->typesense))
+        {
+            public function __construct(private int|string $key, private string $collection, private TypesenseEngine $engine) {}
 
             public function searchableUsing(): TypesenseEngine
             {
@@ -54,7 +54,7 @@ trait EngineLifecycleIntegrationTestHelpers
     }
 
     /**
-     * @param array<int, string> $ids
+     * @param  array<int, string>  $ids
      */
     protected function seed(array $ids): void
     {
@@ -63,7 +63,7 @@ trait EngineLifecycleIntegrationTestHelpers
 
         $documents = $this->client->getCollections()[self::COLLECTION]->getDocuments();
         foreach ($ids as $id) {
-            $documents->create(['id' => $id, 'title' => 'Document ' . $id]);
+            $documents->create(['id' => $id, 'title' => 'Document '.$id]);
         }
     }
 
@@ -121,7 +121,7 @@ test('flush drops the collection', function () {
     (new TypesenseEngine($this->typesense))->flush($this->model());
 
     expect(fn () => $this->client->getCollections()[self::COLLECTION]->retrieve())
-        ->toThrow(\Typesense\Exceptions\ObjectNotFound::class);
+        ->toThrow(ObjectNotFound::class);
 });
 
 test('flush of a missing collection does not create it', function () {
@@ -130,13 +130,13 @@ test('flush of a missing collection does not create it', function () {
     (new TypesenseEngine($this->typesense))->flush($this->model());
 
     expect(fn () => $this->client->getCollections()[self::COLLECTION]->retrieve())
-        ->toThrow(\Typesense\Exceptions\ObjectNotFound::class);
+        ->toThrow(ObjectNotFound::class);
 });
 
 test('count reads the total without fetching hits', function () {
     $this->seed(['1', '2', '3']);
 
-    $builder = new \Laravel\Scout\Builder($this->model(), '*');
+    $builder = new Builder($this->model(), '*');
     $builder->where('id', '!=', '2');
 
     expect($builder->count())->toBe(2);

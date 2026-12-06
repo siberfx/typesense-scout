@@ -6,6 +6,7 @@ use InvalidArgumentException;
 use Siberfx\Typesense\Standalone\TypesenseConnectionFactory;
 use Siberfx\Typesense\Support\ClientSettings;
 use Typesense\Client;
+use Typesense\Exceptions\ConfigError;
 
 function keyFile(string $contents): string
 {
@@ -57,7 +58,7 @@ test('an empty api_key_file is reported', function () {
 test('the standalone factory builds a client from api_key_file alone', function () {
     $file = keyFile('secret-from-file');
 
-    expect((new TypesenseConnectionFactory())->make(baseSettings(['api_key_file' => $file])))
+    expect((new TypesenseConnectionFactory)->make(baseSettings(['api_key_file' => $file])))
         ->toBeInstanceOf(Client::class);
 
     unlink($file);
@@ -74,7 +75,7 @@ test('valid settings have no problems', function () {
 
 test('a missing api key is reported with the env names', function () {
     ClientSettings::prepare(baseSettings());
-})->throws(\Typesense\Exceptions\ConfigError::class, 'TYPESENSE_API_KEY_FILE');
+})->throws(ConfigError::class, 'TYPESENSE_API_KEY_FILE');
 
 test('invalid nodes and timeouts are each reported', function () {
     $problems = ClientSettings::problems([

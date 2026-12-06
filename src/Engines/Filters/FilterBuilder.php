@@ -10,23 +10,17 @@ use Laravel\Scout\Builder;
  */
 final class FilterBuilder
 {
-    public function __construct(private readonly bool $escape = false)
-    {
-    }
+    public function __construct(private readonly bool $escape = false) {}
 
     /**
      * Prepare filters.
-     *
-     * @param Builder $builder
-     *
-     * @return string
      */
     public function build(Builder $builder): string
     {
         $escape = $this->escape;
 
         // Operator arrays such as ['>', 100] are filter syntax, never escaped.
-        $whereValue = fn ($value) => $escape && !is_array($value)
+        $whereValue = fn ($value) => $escape && ! is_array($value)
             ? $this->escapeWhereValue($value)
             : $this->parseFilterValue($value);
 
@@ -63,10 +57,6 @@ final class FilterBuilder
      * string. Booleans become Typesense's literal `true`/`false`, and arrays
      * are normalised recursively (so operator arrays such as ['>', 100] and
      * whereIn/whereNotIn value lists are handled consistently).
-     *
-     * @param array|string|bool|int|float $value
-     *
-     * @return array|string|int|float
      */
     public function parseFilterValue(array|string|bool|int|float $value): array|string|int|float
     {
@@ -87,15 +77,11 @@ final class FilterBuilder
      * Strings are wrapped in backticks (inner backticks escaped), so values
      * containing `&&`, `||`, `,`, `[`, `]` or `:` cannot alter the filter.
      * Same behaviour as \Typesense\FilterBy::escape() in typesense-php 6.1.
-     *
-     * @param string|int|float|bool $value
-     *
-     * @return string
      */
     public static function escapeFilterValue(string|int|float|bool $value): string
     {
         return match (true) {
-            is_string($value) => '`' . str_replace('`', '\\`', $value) . '`',
+            is_string($value) => '`'.str_replace('`', '\\`', $value).'`',
             is_bool($value) => $value ? 'true' : 'false',
             default => (string) $value,
         };
@@ -107,16 +93,12 @@ final class FilterBuilder
      * Plain values (words, numbers, booleans) stay unquoted, so the common output
      * is unchanged. A string with a comma, space, bracket or backtick, or an empty
      * string, is quoted, because `[a,b]` is read as two items.
-     *
-     * @param mixed $value
-     *
-     * @return mixed
      */
     private function quoteListValue(mixed $value): mixed
     {
-        if (is_string($value) && !is_numeric($value)
+        if (is_string($value) && ! is_numeric($value)
             && ($value === '' || preg_match('/[^\w.\-@\/]/u', $value) === 1)) {
-            return static::escapeFilterValue($value);
+            return self::escapeFilterValue($value);
         }
 
         return $value;
@@ -126,14 +108,10 @@ final class FilterBuilder
      * Escape a where/whereIn value when `scout.typesense.escape_filter_values`
      * is enabled. Numeric strings (typical of request input) stay unquoted so
      * they keep matching numeric fields.
-     *
-     * @param string|int|float|bool $value
-     *
-     * @return string
      */
     private function escapeWhereValue(string|int|float|bool $value): string
     {
-        return is_string($value) && is_numeric($value) ? $value : static::escapeFilterValue($value);
+        return is_string($value) && is_numeric($value) ? $value : self::escapeFilterValue($value);
     }
 
     /**
@@ -144,11 +122,7 @@ final class FilterBuilder
      * where('price', ['[10..100]']) => "price:[10..100]".
      * Scout's own operator form works too: where('price', '>', 100).
      *
-     * @param array|string $value
-     * @param string $key
-     * @param string $operator One of =, !=, <, >, <=, >=.
-     *
-     * @return string
+     * @param  string  $operator  One of =, !=, <, >, <=, >=.
      */
     public function parseWhereFilter(array|string $value, string $key, string $operator = '='): string
     {
@@ -170,27 +144,17 @@ final class FilterBuilder
 
     /**
      * Parse typesense  whereIn filter.
-     *
-     * @param array $value
-     * @param string $key
-     *
-     * @return string
      */
     public function parseWhereInFilter(array $value, string $key): string
     {
-        return sprintf('%s:=%s', $key, '[' . implode(', ', $value) . ']');
+        return sprintf('%s:=%s', $key, '['.implode(', ', $value).']');
     }
 
     /**
      * Parse typesense whereNotIn filter.
-     *
-     * @param array $value
-     * @param string $key
-     *
-     * @return string
      */
     public function parseWhereNotInFilter(array $value, string $key): string
     {
-        return sprintf('%s:!=%s', $key, '[' . implode(', ', $value) . ']');
+        return sprintf('%s:!=%s', $key, '['.implode(', ', $value).']');
     }
 }

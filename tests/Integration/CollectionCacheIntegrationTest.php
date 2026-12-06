@@ -11,7 +11,6 @@ beforeEach(function () {
  * The collection handle cache against a real server: a cached collection that
  * was dropped by another process is recreated on the next operation.
  */
-
 trait CollectionCacheIntegrationTestHelpers
 {
     protected const COLLECTION = 'integration_collection_cache';
@@ -19,10 +18,9 @@ trait CollectionCacheIntegrationTestHelpers
     protected function model(): object
     {
         // The anonymous class cannot read the test's private constant, so the name is passed in.
-        return new class(self::COLLECTION) {
-            public function __construct(private readonly string $collection)
-            {
-            }
+        return new class(self::COLLECTION)
+        {
+            public function __construct(private readonly string $collection) {}
 
             public function searchableAs(): string
             {

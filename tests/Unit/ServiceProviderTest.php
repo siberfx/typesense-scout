@@ -15,7 +15,6 @@ use Siberfx\Typesense\TypesenseServiceProvider;
  * Boots the service provider in a bare container (the package does not depend on
  * laravel/framework), with just the bindings the provider uses.
  */
-
 class ServiceProviderTestApp extends Container
 {
     public function runningInConsole(): bool
@@ -33,7 +32,7 @@ trait ServiceProviderTestHelpers
 {
     protected function bootedApp(): ServiceProviderTestApp
     {
-        $app = new ServiceProviderTestApp();
+        $app = new ServiceProviderTestApp;
         $app->instance('config', new ArrayConfig([
             'scout' => ['typesense' => ['client-settings' => [
                 'api_key' => 'xyz',

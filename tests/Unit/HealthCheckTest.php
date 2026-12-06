@@ -84,7 +84,8 @@ test('escaping off, a missing timeout and an inline key in production are warnin
 });
 
 test('the command exits with 1 when a check fails', function () {
-    $app = new class extends Container {
+    $app = new class extends Container
+    {
         public function environment(...$environments): bool
         {
             return false;
@@ -97,7 +98,7 @@ test('the command exits with 1 when a check fails', function () {
     };
     $app->instance('config', new ArrayConfig(['scout' => ['typesense' => ['client-settings' => checkSettings([], ['api_key' => null])]]]));
 
-    $command = new CheckCommand();
+    $command = new CheckCommand;
     $command->setLaravel($app);
     $tester = new CommandTester($command);
 

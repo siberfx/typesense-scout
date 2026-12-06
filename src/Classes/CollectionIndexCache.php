@@ -23,8 +23,8 @@ final class CollectionIndexCache
     private Closure $clock;
 
     /**
-     * @param int|float|null $ttlSeconds How long a handle is kept; null keeps it for the process lifetime.
-     * @param (Closure(): float)|null $clock Current time in seconds (replaceable in tests).
+     * @param  int|float|null  $ttlSeconds  How long a handle is kept; null keeps it for the process lifetime.
+     * @param  (Closure(): float)|null  $clock  Current time in seconds (replaceable in tests).
      */
     public function __construct(
         private readonly int|float|null $ttlSeconds = null,
@@ -37,7 +37,7 @@ final class CollectionIndexCache
      * Return the cached handle for a collection, resolving it on first use or
      * once its TTL has passed.
      *
-     * @param Closure(): Collection $resolve
+     * @param  Closure(): Collection  $resolve
      */
     public function remember(string $name, Closure $resolve): Collection
     {

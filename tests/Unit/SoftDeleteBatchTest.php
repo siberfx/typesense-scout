@@ -25,7 +25,7 @@ class SoftDeleteBatchModel extends Model
 
     public static function fake(int $id, bool $trashed): self
     {
-        $model = new self();
+        $model = new self;
         $model->forceFill(['id' => $id, 'deleted_at' => $trashed ? '2026-12-01 00:00:00' : null]);
 
         return $model;
@@ -49,7 +49,7 @@ trait SoftDeleteBatchHelpers
 
     protected function engineWithSoftDelete(bool $keepSoftDeleted): TypesenseEngine
     {
-        $container = new Container();
+        $container = new Container;
         $container->instance('config', new ArrayConfig(['scout' => ['soft_delete' => $keepSoftDeleted]]));
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication($container);

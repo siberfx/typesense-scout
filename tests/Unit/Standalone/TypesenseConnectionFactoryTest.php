@@ -6,7 +6,7 @@ use Siberfx\Typesense\Standalone\TypesenseConnectionFactory;
 use Typesense\Client;
 
 beforeEach(function () {
-        $this->factory = new TypesenseConnectionFactory();
+    $this->factory = new TypesenseConnectionFactory;
 });
 
 test('connection value overrides fallback', function () {

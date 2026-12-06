@@ -78,8 +78,8 @@ test('global curation sets lifecycle', function () {
     $conn->curationSets()->upsert($name, [
         'items' => [
             [
-                'id'       => 'promo',
-                'rule'     => ['query' => 'apple', 'match' => 'exact'],
+                'id' => 'promo',
+                'rule' => ['query' => 'apple', 'match' => 'exact'],
                 'includes' => [['id' => '422', 'position' => 1]],
                 'excludes' => [['id' => '287']],
             ],

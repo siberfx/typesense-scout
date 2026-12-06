@@ -3,6 +3,8 @@
 namespace Siberfx\Typesense\Tests\Unit;
 
 use Siberfx\Typesense\Classes\CollectionIndexCache;
+use Siberfx\Typesense\Typesense;
+use Typesense\Client;
 use Typesense\Collection;
 
 trait CollectionIndexCacheTestHelpers
@@ -16,7 +18,7 @@ trait CollectionIndexCacheTestHelpers
 uses(CollectionIndexCacheTestHelpers::class);
 
 test('resolves each collection once', function () {
-    $cache = new CollectionIndexCache();
+    $cache = new CollectionIndexCache;
     $calls = 0;
     $resolve = function () use (&$calls) {
         $calls++;
@@ -32,7 +34,7 @@ test('resolves each collection once', function () {
 });
 
 test('keeps collections separate by name', function () {
-    $cache = new CollectionIndexCache();
+    $cache = new CollectionIndexCache;
 
     $todos = $cache->remember('todos', fn () => $this->collection());
     $users = $cache->remember('users', fn () => $this->collection());
@@ -41,7 +43,7 @@ test('keeps collections separate by name', function () {
 });
 
 test('forget makes the next lookup resolve again', function () {
-    $cache = new CollectionIndexCache();
+    $cache = new CollectionIndexCache;
     $cache->remember('todos', fn () => $this->collection());
 
     $cache->forget('todos');
@@ -51,7 +53,7 @@ test('forget makes the next lookup resolve again', function () {
 });
 
 test('forget of an unknown name is a no op', function () {
-    $cache = new CollectionIndexCache();
+    $cache = new CollectionIndexCache;
 
     $cache->forget('never-seen');
 
@@ -59,7 +61,7 @@ test('forget of an unknown name is a no op', function () {
 });
 
 test('forget all clears every entry', function () {
-    $cache = new CollectionIndexCache();
+    $cache = new CollectionIndexCache;
     $cache->remember('todos', fn () => $this->collection());
     $cache->remember('users', fn () => $this->collection());
 
@@ -79,7 +81,9 @@ test('forget all clears every entry', function () {
 
 test('a handle is resolved again once its ttl has passed', function () {
     $now = 1000.0;
-    $cache = new CollectionIndexCache(60, function () use (&$now) { return $now; });
+    $cache = new CollectionIndexCache(60, function () use (&$now) {
+        return $now;
+    });
     $calls = 0;
     $resolve = function () use (&$calls) {
         $calls++;
@@ -98,9 +102,9 @@ test('a handle is resolved again once its ttl has passed', function () {
 });
 
 test('the typesense wrapper can forget every cached collection', function () {
-    $cache = new CollectionIndexCache();
-    $typesense = new \Siberfx\Typesense\Typesense(
-        new \Typesense\Client(['api_key' => 'xyz', 'nodes' => [['host' => 'localhost', 'port' => '8108', 'protocol' => 'http']]]),
+    $cache = new CollectionIndexCache;
+    $typesense = new Typesense(
+        new Client(['api_key' => 'xyz', 'nodes' => [['host' => 'localhost', 'port' => '8108', 'protocol' => 'http']]]),
         null,
         $cache,
     );

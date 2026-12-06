@@ -21,11 +21,10 @@ final class HealthCheck
     public const FAIL = 'fail';
 
     /**
-     * @param array $settings    Raw connection settings (before ClientSettings::prepare()).
-     * @param array $options     The `typesense` config.
-     * @param array $scoutConfig The `scout.typesense` config (null when checking a standalone connection).
-     * @param bool  $production  Whether the application runs in production.
-     *
+     * @param  array  $settings  Raw connection settings (before ClientSettings::prepare()).
+     * @param  array  $options  The `typesense` config.
+     * @param  array  $scoutConfig  The `scout.typesense` config (null when checking a standalone connection).
+     * @param  bool  $production  Whether the application runs in production.
      * @return list<array{status: string, check: string, detail: string}>
      */
     public static function run(array $settings, array $options = [], ?array $scoutConfig = null, bool $production = false): array
@@ -73,13 +72,13 @@ final class HealthCheck
 
         $results[] = ($health['ok'] ?? false) === true
             ? self::result(self::PASS, 'Reachable', 'GET /health reports ok.')
-            : self::result(self::FAIL, 'Reachable', 'GET /health did not report ok: ' . json_encode($health));
+            : self::result(self::FAIL, 'Reachable', 'GET /health did not report ok: '.json_encode($health));
 
         try {
             $collections = $client->getCollections()->retrieve();
             $results[] = self::result(self::PASS, 'API key', sprintf('Accepted; %d collection(s) visible.', count($collections)));
         } catch (RequestUnauthorized $exception) {
-            $results[] = self::result(self::FAIL, 'API key', 'Rejected by the server: ' . $exception->getMessage());
+            $results[] = self::result(self::FAIL, 'API key', 'Rejected by the server: '.$exception->getMessage());
         } catch (Throwable $exception) {
             $results[] = self::result(self::FAIL, 'API key', self::describe($exception));
         }
@@ -88,7 +87,7 @@ final class HealthCheck
     }
 
     /**
-     * @param list<array{status: string, check: string, detail: string}> $results
+     * @param  list<array{status: string, check: string, detail: string}>  $results
      */
     public static function passed(array $results): bool
     {
@@ -107,6 +106,6 @@ final class HealthCheck
     {
         $message = $exception->getMessage();
 
-        return (new \ReflectionClass($exception))->getShortName() . ($message !== '' ? ": {$message}" : '');
+        return (new \ReflectionClass($exception))->getShortName().($message !== '' ? ": {$message}" : '');
     }
 }

@@ -12,7 +12,6 @@ use Typesense\Exceptions\ObjectNotFound;
  * A missing collection must be created under the same name it is looked up
  * by (ported from laravel/scout 11.9, #1013).
  */
-
 trait CollectionCreationTestHelpers
 {
     protected function collections(Collection $collection): Collections

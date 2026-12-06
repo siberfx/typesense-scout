@@ -9,9 +9,7 @@ use Typesense\Collection;
 
 class EngineDeleteStubModel
 {
-    public function __construct(private readonly int|string $key)
-    {
-    }
+    public function __construct(private readonly int|string $key) {}
 
     public function getScoutKey(): int|string
     {
@@ -89,7 +87,7 @@ test('sends each id once', function () {
 });
 
 test('does nothing for an empty collection', function () {
-    $this->engine()->delete(new EloquentCollection());
+    $this->engine()->delete(new EloquentCollection);
 
     expect($this->collectionLookups)->toBe(0);
     expect($this->deleteQueries)->toBe([]);

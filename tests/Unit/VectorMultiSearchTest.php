@@ -13,12 +13,12 @@ use Typesense\Exceptions\RequestMalformed;
  * Vector queries must travel in a POST body (multi-search), not in the GET
  * query string of a regular search, where long embeddings exceed the limit.
  */
-
 trait VectorMultiSearchTestHelpers
 {
     protected function builder(string $query): Builder
     {
-        $model = new class {
+        $model = new class
+        {
             public function typesenseQueryBy(): array
             {
                 return ['name'];
@@ -96,7 +96,6 @@ test('multi search error entry is thrown', function () {
 
         $builder = $this->builder('*')->vectorQuery('embedding:([0.1], k:3)');
 
-
         (new TypesenseEngine($typesense))->search($builder);
     })->toThrow(RequestMalformed::class, 'Field `embedding` not found.');
 });
@@ -110,7 +109,7 @@ test('common vector query moves into each multi search body', function () {
                 ['collection' => 'a', 'vector_query' => 'embedding:([0.1], k:3)'],
                 ['collection' => 'b', 'vector_query' => 'own:([0.9], k:1)'],
             ]),
-            $this->callback(fn (array $common): bool => !isset($common['vector_query']) && $common['q'] === '*')
+            $this->callback(fn (array $common): bool => ! isset($common['vector_query']) && $common['q'] === '*')
         )
         ->willReturn(['results' => []]);
 

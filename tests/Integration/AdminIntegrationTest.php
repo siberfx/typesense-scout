@@ -19,7 +19,6 @@ beforeEach(function () {
  * exercised here: they require server features and external provider keys
  * (e.g. OpenAI) that are not generally available in CI.
  */
-
 trait AdminIntegrationTestHelpers
 {
     protected const COLLECTION = 'integration_admin';
@@ -46,7 +45,7 @@ trait AdminIntegrationTestHelpers
 uses(AdminIntegrationTestHelpers::class);
 
 beforeEach(function () {
-    
+
     // parent::setUp() skips the test when no server is reachable, so we only
     // get here with a live client.
     $this->dropCollection(self::COLLECTION);
@@ -89,8 +88,8 @@ test('global curation sets lifecycle', function () {
     $created = $this->client->getCurationSets()->upsert($name, [
         'items' => [
             [
-                'id'       => 'promote-tidy',
-                'rule'     => ['query' => 'tidy', 'match' => 'exact'],
+                'id' => 'promote-tidy',
+                'rule' => ['query' => 'tidy', 'match' => 'exact'],
                 'includes' => [['id' => '1', 'position' => 1]],
             ],
         ],

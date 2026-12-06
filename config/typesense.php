@@ -39,8 +39,8 @@ return [
     */
 
     'rate_limit' => [
-        'retry'            => env('TYPESENSE_RETRY_RATE_LIMITED', true),
-        'max_retries'      => env('TYPESENSE_RATE_LIMIT_MAX_RETRIES', 2),
+        'retry' => env('TYPESENSE_RETRY_RATE_LIMITED', true),
+        'max_retries' => env('TYPESENSE_RATE_LIMIT_MAX_RETRIES', 2),
         'max_wait_seconds' => env('TYPESENSE_RATE_LIMIT_MAX_WAIT_SECONDS', 5),
     ],
 
@@ -56,11 +56,11 @@ return [
     */
 
     'logging' => [
-        'enabled'      => env('TYPESENSE_LOG_ENABLED', false),
-        'channel'      => env('TYPESENSE_LOG_CHANNEL'),
-        'level'        => env('TYPESENSE_LOG_LEVEL', 'debug'),
+        'enabled' => env('TYPESENSE_LOG_ENABLED', false),
+        'channel' => env('TYPESENSE_LOG_CHANNEL'),
+        'level' => env('TYPESENSE_LOG_LEVEL', 'debug'),
         'log_requests' => env('TYPESENSE_LOG_REQUESTS', true),
-        'log_errors'   => env('TYPESENSE_LOG_ERRORS', true),
+        'log_errors' => env('TYPESENSE_LOG_ERRORS', true),
     ],
 
     /*
@@ -85,9 +85,9 @@ return [
             'api_key_file' => env('TYPESENSE_API_KEY_FILE'),
             'nodes' => array_values(array_filter([
                 [
-                    'host'     => env('TYPESENSE_HOST'),
-                    'port'     => env('TYPESENSE_PORT'),
-                    'path'     => env('TYPESENSE_PATH', ''),
+                    'host' => env('TYPESENSE_HOST'),
+                    'port' => env('TYPESENSE_PORT'),
+                    'path' => env('TYPESENSE_PATH', ''),
                     'protocol' => env('TYPESENSE_PROTOCOL'),
                 ],
             ], static fn (array $node): bool => ! empty($node['host']))),
@@ -96,17 +96,17 @@ return [
             // proxy host). Used by browserCredentials(); an empty host falls back
             // to the first node above.
             'public' => [
-                'host'     => env('TYPESENSE_PUBLIC_HOST'),
-                'port'     => env('TYPESENSE_PUBLIC_PORT'),
-                'path'     => env('TYPESENSE_PUBLIC_PATH', ''),
+                'host' => env('TYPESENSE_PUBLIC_HOST'),
+                'port' => env('TYPESENSE_PUBLIC_PORT'),
+                'path' => env('TYPESENSE_PUBLIC_PATH', ''),
                 'protocol' => env('TYPESENSE_PUBLIC_PROTOCOL'),
             ],
             // Left null by default so an unset env genuinely inherits the value
             // from scout.typesense.client-settings; set the env var to override.
-            'connection_timeout_seconds'   => env('TYPESENSE_CONNECTION_TIMEOUT_SECONDS'),
+            'connection_timeout_seconds' => env('TYPESENSE_CONNECTION_TIMEOUT_SECONDS'),
             'healthcheck_interval_seconds' => env('TYPESENSE_HEALTHCHECK_INTERVAL_SECONDS'),
-            'num_retries'                  => env('TYPESENSE_NUM_RETRIES'),
-            'retry_interval_seconds'       => env('TYPESENSE_RETRY_INTERVAL_SECONDS'),
+            'num_retries' => env('TYPESENSE_NUM_RETRIES'),
+            'retry_interval_seconds' => env('TYPESENSE_RETRY_INTERVAL_SECONDS'),
         ],
 
     ],

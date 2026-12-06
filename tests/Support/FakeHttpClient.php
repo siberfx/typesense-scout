@@ -16,9 +16,7 @@ final class FakeHttpClient implements ClientInterface
     public array $requests = [];
 
     /** @param list<ResponseInterface> $responses */
-    public function __construct(private array $responses)
-    {
-    }
+    public function __construct(private array $responses) {}
 
     public function sendRequest(RequestInterface $request): ResponseInterface
     {

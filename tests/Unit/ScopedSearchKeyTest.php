@@ -10,7 +10,6 @@ use Typesense\Client;
  * locally via HMAC (no network call), so a client pointed at a dummy node is
  * sufficient.
  */
-
 trait ScopedSearchKeyTestHelpers
 {
     protected function typesense(): Typesense

@@ -22,8 +22,8 @@ class TypesenseManager
     private TypesenseConnectionFactory $factory;
 
     /**
-     * @param array $config        The `config('typesense')` array.
-     * @param array $scoutFallback The `config('scout.typesense.client-settings')` array.
+     * @param  array  $config  The `config('typesense')` array.
+     * @param  array  $scoutFallback  The `config('scout.typesense.client-settings')` array.
      */
     public function __construct(
         array $config,

@@ -22,7 +22,7 @@ function searchRequest(): Request
 }
 
 test('a request is logged with method path status and duration only', function () {
-    $logger = new MemoryLogger();
+    $logger = new MemoryLogger;
     $client = new TypesenseHttpClient(new FakeHttpClient([new Response(200, [], '{}')]), logger: $logger);
 
     $client->sendRequest(searchRequest());
@@ -46,7 +46,7 @@ test('a request is logged with method path status and duration only', function (
 });
 
 test('client errors log as warning and server errors as error', function () {
-    $logger = new MemoryLogger();
+    $logger = new MemoryLogger;
     $client = new TypesenseHttpClient(
         new FakeHttpClient([new Response(401, [], '{}'), new Response(503, [], '{}')]),
         logger: $logger,
@@ -61,7 +61,7 @@ test('client errors log as warning and server errors as error', function () {
 });
 
 test('network errors are logged and rethrown', function () {
-    $logger = new MemoryLogger();
+    $logger = new MemoryLogger;
     $client = new TypesenseHttpClient(new FakeHttpClient([]), logger: $logger);
 
     expect(fn () => $client->sendRequest(searchRequest()))->toThrow(RuntimeException::class);
@@ -70,7 +70,7 @@ test('network errors are logged and rethrown', function () {
 });
 
 test('retries are counted in the log entry', function () {
-    $logger = new MemoryLogger();
+    $logger = new MemoryLogger;
     $client = new TypesenseHttpClient(
         new FakeHttpClient([new Response(429, ['Retry-After' => '0']), new Response(200)]),
         [],
@@ -84,13 +84,12 @@ test('retries are counted in the log entry', function () {
 });
 
 test('logging resolves the configured channel from the log manager', function () {
-    $channelLogger = new MemoryLogger();
-    $manager = new class($channelLogger) {
+    $channelLogger = new MemoryLogger;
+    $manager = new class($channelLogger)
+    {
         public array $asked = [];
 
-        public function __construct(private MemoryLogger $logger)
-        {
-        }
+        public function __construct(private MemoryLogger $logger) {}
 
         public function channel(string $name): MemoryLogger
         {
@@ -100,7 +99,7 @@ test('logging resolves the configured channel from the log manager', function ()
         }
     };
 
-    $container = new Container();
+    $container = new Container;
     $container->instance('log', $manager);
     Container::setInstance($container);
 

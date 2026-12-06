@@ -13,7 +13,6 @@ beforeEach(function () {
  * Server v30 features end to end: union search, collection cloning with
  * documents, per-search synonym sets and the curation set / API key helpers.
  */
-
 trait V30IntegrationTestHelpers
 {
     protected const SCHEMA_FIELDS = [

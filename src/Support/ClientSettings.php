@@ -17,8 +17,8 @@ use Typesense\Exceptions\ConfigError;
 final class ClientSettings
 {
     /**
-     * @param array $settings Connection settings, e.g. `scout.typesense.client-settings`.
-     * @param array $options  The `typesense` config (rate limiting, logging, ...).
+     * @param  array  $settings  Connection settings, e.g. `scout.typesense.client-settings`.
+     * @param  array  $options  The `typesense` config (rate limiting, logging, ...).
      */
     public static function prepare(array $settings, array $options = []): array
     {
@@ -27,7 +27,7 @@ final class ClientSettings
 
         $problems = self::problems($settings);
         if ($problems !== []) {
-            throw new ConfigError('Invalid Typesense configuration: ' . implode(' ', $problems));
+            throw new ConfigError('Invalid Typesense configuration: '.implode(' ', $problems));
         }
 
         // An application-supplied HTTP client is used as-is.
@@ -65,7 +65,7 @@ final class ClientSettings
         }
 
         foreach (['connection_timeout_seconds' => true, 'healthcheck_interval_seconds' => false,
-                  'num_retries' => false, 'retry_interval_seconds' => false] as $key => $mustBePositive) {
+            'num_retries' => false, 'retry_interval_seconds' => false] as $key => $mustBePositive) {
             $value = $settings[$key] ?? null;
 
             if ($value === null || $value === '') {
@@ -116,7 +116,7 @@ final class ClientSettings
         $logging = is_array($options['logging'] ?? null) ? $options['logging'] : [];
 
         return new TypesenseHttpClient(
-            new GuzzleClient(),
+            new GuzzleClient,
             is_array($options['rate_limit'] ?? null) ? $options['rate_limit'] : [],
             logger: self::logger($logging),
             logging: $logging,

@@ -23,7 +23,9 @@ function ok(string $body = '{"ok":true}'): Response
 test('a 429 is retried after the Retry-After seconds', function () {
     $fake = new FakeHttpClient([rateLimited(['Retry-After' => '2']), ok()]);
     $waits = [];
-    $client = new TypesenseHttpClient($fake, [], function (float $s) use (&$waits) { $waits[] = $s; });
+    $client = new TypesenseHttpClient($fake, [], function (float $s) use (&$waits) {
+        $waits[] = $s;
+    });
 
     $response = $client->sendRequest(new Request('POST', 'http://localhost/x', [], '{"a":1}'));
 
@@ -38,7 +40,9 @@ test('retry_after in the body is used when there is no header', function () {
     $client = new TypesenseHttpClient(
         new FakeHttpClient([rateLimited([], '{"retry_after":0.5}'), ok()]),
         [],
-        function (float $s) use (&$waits) { $waits[] = $s; },
+        function (float $s) use (&$waits) {
+            $waits[] = $s;
+        },
     );
 
     $client->sendRequest(new Request('GET', 'http://localhost/x'));

@@ -15,7 +15,6 @@ use Typesense\SynonymSets;
  * sets and their items, API keys, analytics events). Real typesense-php
  * resources over a mocked ApiCall, so the HTTP verb and endpoint are checked.
  */
-
 trait V30AdminHelpersTestHelpers
 {
     protected function typesense(ApiCall $apiCall): Typesense

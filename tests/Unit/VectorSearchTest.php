@@ -9,7 +9,6 @@ use Siberfx\Typesense\Engines\TypesenseEngine;
 /**
  * Tests for vector / hybrid semantic search parameter building.
  */
-
 trait VectorSearchTestHelpers
 {
     protected function engine(): TypesenseEngine
@@ -20,7 +19,8 @@ trait VectorSearchTestHelpers
     protected function builder(string $query): Builder
     {
         // buildSearchParams() calls $builder->model->typesenseQueryBy().
-        $model = new class {
+        $model = new class
+        {
             public function typesenseQueryBy(): array
             {
                 return ['name'];

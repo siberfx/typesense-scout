@@ -2,16 +2,17 @@
 
 namespace Siberfx\Typesense;
 
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\ServiceProvider;
+use Laravel\Scout\Builder;
+use Laravel\Scout\EngineManager;
 use Siberfx\Typesense\Classes\CollectionIndexCache;
 use Siberfx\Typesense\Console\CheckCommand;
 use Siberfx\Typesense\Engines\TypesenseEngine;
 use Siberfx\Typesense\Mixin\BuilderMixin;
 use Siberfx\Typesense\Standalone\TypesenseManager;
 use Siberfx\Typesense\Support\ClientSettings;
-use Illuminate\Support\Facades\Config;
-use Illuminate\Support\ServiceProvider;
-use Laravel\Scout\Builder;
-use Laravel\Scout\EngineManager;
 use Typesense\Client;
 
 /**
@@ -25,7 +26,7 @@ class TypesenseServiceProvider extends ServiceProvider
 {
     /**
      * @throws \ReflectionException
-     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws BindingResolutionException
      */
     public function boot(): void
     {
@@ -41,7 +42,7 @@ class TypesenseServiceProvider extends ServiceProvider
             $this->commands([CheckCommand::class]);
 
             $this->publishes([
-                __DIR__ . '/../config/typesense.php' => $this->app->configPath('typesense.php'),
+                __DIR__.'/../config/typesense.php' => $this->app->configPath('typesense.php'),
             ], 'typesense-config');
         }
     }
@@ -68,7 +69,7 @@ class TypesenseServiceProvider extends ServiceProvider
 
         $this->app->alias(Typesense::class, 'typesense');
 
-        $this->mergeConfigFrom(__DIR__ . '/../config/typesense.php', 'typesense');
+        $this->mergeConfigFrom(__DIR__.'/../config/typesense.php', 'typesense');
 
         $this->app->singleton('typesense.manager', static function ($app) {
             return TypesenseManager::fromConfig(
@@ -82,7 +83,7 @@ class TypesenseServiceProvider extends ServiceProvider
 
     /**
      * @throws \ReflectionException
-     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws BindingResolutionException
      */
     private function registerMacros(): void
     {

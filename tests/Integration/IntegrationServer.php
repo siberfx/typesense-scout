@@ -52,7 +52,7 @@ trait IntegrationServer
             $client = new Client($config);
             $health = $client->getHealth()->retrieve();
         } catch (\Throwable $e) {
-            self::$unavailableReason = 'Typesense server not available: ' . $e->getMessage();
+            self::$unavailableReason = 'Typesense server not available: '.$e->getMessage();
             $this->markTestSkipped(self::$unavailableReason);
         }
 

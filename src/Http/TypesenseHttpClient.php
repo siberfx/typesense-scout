@@ -28,9 +28,9 @@ final class TypesenseHttpClient implements ClientInterface
     private Closure $sleep;
 
     /**
-     * @param array{retry?: bool, max_retries?: int, max_wait_seconds?: float|int} $rateLimit
-     * @param (Closure(float): void)|null $sleep Waits the given seconds (replaceable in tests).
-     * @param array{level?: string, log_requests?: bool, log_errors?: bool} $logging
+     * @param  array{retry?: bool, max_retries?: int, max_wait_seconds?: float|int}  $rateLimit
+     * @param  (Closure(float): void)|null  $sleep  Waits the given seconds (replaceable in tests).
+     * @param  array{level?: string, log_requests?: bool, log_errors?: bool}  $logging
      */
     public function __construct(
         private readonly ClientInterface $inner,
@@ -112,7 +112,7 @@ final class TypesenseHttpClient implements ClientInterface
         ];
 
         if ($exception !== null) {
-            $context['exception'] = $exception::class . ': ' . $exception->getMessage();
+            $context['exception'] = $exception::class.': '.$exception->getMessage();
         }
 
         $level = $failed ? ($status !== null && $status < 500 ? 'warning' : 'error') : (string) ($this->logging['level'] ?? 'debug');

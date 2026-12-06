@@ -9,7 +9,6 @@ use Siberfx\Typesense\Engines\TypesenseEngine;
 /**
  * Tests for filter-value normalisation and operator/range filters.
  */
-
 trait FilterValueTestHelpers
 {
     protected function engine(): TypesenseEngine

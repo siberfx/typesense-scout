@@ -4,8 +4,6 @@ namespace Siberfx\Typesense\Interfaces;
 
 /**
  * Interface TypesenseSearch
- *
- * @package Siberfx\Typesense\Interfaces
  */
 interface TypesenseDocument
 {

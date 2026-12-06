@@ -5,12 +5,11 @@ namespace Siberfx\Typesense\Tests\Unit;
 /**
  * Guards installation requirements that the code relies on but Composer does not enforce.
  */
-
 trait PackageMetadataTestHelpers
 {
     protected function composer(): array
     {
-        return json_decode(file_get_contents(__DIR__ . '/../../composer.json'), true, 512, JSON_THROW_ON_ERROR);
+        return json_decode(file_get_contents(__DIR__.'/../../composer.json'), true, 512, JSON_THROW_ON_ERROR);
     }
 }
 

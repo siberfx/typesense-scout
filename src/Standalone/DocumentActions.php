@@ -18,8 +18,7 @@ class DocumentActions
     public function __construct(
         private readonly Client $client,
         private readonly string $collection,
-    ) {
-    }
+    ) {}
 
     public function collection(): string
     {
@@ -75,8 +74,8 @@ class DocumentActions
     /**
      * Bulk import. Accepts an array of associative docs or a JSONL string.
      *
-     * @param iterable|string $documents
-     * @param string          $action    create|upsert|update|emplace
+     * @param  iterable|string  $documents
+     * @param  string  $action  create|upsert|update|emplace
      * @return array|string The per-line import results.
      */
     public function import($documents, string $action = 'upsert'): array|string
@@ -88,12 +87,12 @@ class DocumentActions
      * Import documents in chunks, so a generator or lazy collection never has
      * to sit in memory at once. Failed rows do not stop the import.
      *
-     * @param iterable $documents Associative documents, e.g. a generator.
-     * @param string   $action    create|upsert|update|emplace
-     * @param int      $chunkSize Documents per import request.
+     * @param  iterable  $documents  Associative documents, e.g. a generator.
+     * @param  string  $action  create|upsert|update|emplace
+     * @param  int  $chunkSize  Documents per import request.
      * @return array{imported: int, failed: int, errors: list<array{row: int, code: int|null, error: string}>}
-     *               `row` is the document's position in $documents. At most
-     *               IMPORT_ERROR_LIMIT errors are listed; `failed` counts them all.
+     *                                                                                                         `row` is the document's position in $documents. At most
+     *                                                                                                         IMPORT_ERROR_LIMIT errors are listed; `failed` counts them all.
      */
     public function importChunked(iterable $documents, string $action = 'upsert', int $chunkSize = 100): array
     {

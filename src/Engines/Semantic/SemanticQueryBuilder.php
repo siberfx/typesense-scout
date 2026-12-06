@@ -13,23 +13,16 @@ use Siberfx\Typesense\Engines\SearchOptions;
 final class SemanticQueryBuilder
 {
     /**
-     * @param \Closure(array<int, string>, array<string, mixed>): array $embedder Generates query embeddings.
+     * @param  \Closure(array<int, string>, array<string, mixed>): array  $embedder  Generates query embeddings.
      */
-    public function __construct(private readonly EmbeddingSettings $embeddings, private readonly \Closure $embedder)
-    {
-    }
+    public function __construct(private readonly EmbeddingSettings $embeddings, private readonly \Closure $embedder) {}
 
     /**
      * Apply Scout's semantic() / hybrid() builder state to the search params.
-     *
-     * @param \Laravel\Scout\Builder $builder
-     * @param array $params
-     *
-     * @return array
      */
     public function apply(Builder $builder, array $params, SearchOptions $options): array
     {
-        if (!$builder->semanticSearch && $builder->hybridSearch === null) {
+        if (! $builder->semanticSearch && $builder->hybridSearch === null) {
             return $params;
         }
 
@@ -59,11 +52,6 @@ final class SemanticQueryBuilder
 
     /**
      * Point a native-embedding semantic search at the embedding field only.
-     *
-     * @param array $params
-     * @param string $attribute
-     *
-     * @return array
      */
     private function applyNativeSemanticQueryBy(array $params, string $attribute): array
     {
@@ -82,11 +70,6 @@ final class SemanticQueryBuilder
 
     /**
      * Prepare query_by (and its per-field params) for a hybrid search.
-     *
-     * @param array $params
-     * @param array $settings
-     *
-     * @return array
      */
     private function applyHybridQueryBy(array $params, array $settings): array
     {
@@ -96,7 +79,7 @@ final class SemanticQueryBuilder
             throw new ScoutException('Typesense hybrid searches require at least one keyword field in the [query_by] search parameter.');
         }
 
-        if (!$this->embeddings->usesNative($settings) || in_array($settings['attribute'], $fields, true)) {
+        if (! $this->embeddings->usesNative($settings) || in_array($settings['attribute'], $fields, true)) {
             return $params;
         }
 
@@ -111,7 +94,7 @@ final class SemanticQueryBuilder
         $prefix = $params['prefix'] ?? true;
 
         if (is_string($prefix) && str_contains($prefix, ',')) {
-            $params['prefix'] = $prefix . ',false';
+            $params['prefix'] = $prefix.',false';
         } elseif ($prefix === true || $prefix === 'true') {
             $params['prefix'] = implode(',', [...array_fill(0, count($fields), 'true'), 'false']);
         }
@@ -121,11 +104,6 @@ final class SemanticQueryBuilder
 
     /**
      * Build the vector_query for a semantic / hybrid search.
-     *
-     * @param \Laravel\Scout\Builder $builder
-     * @param array $settings
-     *
-     * @return string|null
      */
     private function buildSemanticVectorQuery(Builder $builder, array $settings): ?string
     {
@@ -134,7 +112,7 @@ final class SemanticQueryBuilder
         } else {
             $vector = $builder->options['vector'] ?? ($this->embedder)([$builder->query], $settings)[0];
 
-            if (!is_array($vector) || $vector === []) {
+            if (! is_array($vector) || $vector === []) {
                 throw new ScoutException('The Typesense query [vector] must be a non-empty embedding array.');
             }
         }
@@ -142,11 +120,11 @@ final class SemanticQueryBuilder
         $options = [];
 
         if ($builder->hybridSearch !== null) {
-            $options[] = 'alpha: ' . ($builder->hybridSearch['semantic_weight'] / array_sum($builder->hybridSearch));
+            $options[] = 'alpha: '.($builder->hybridSearch['semantic_weight'] / array_sum($builder->hybridSearch));
         }
 
         if ($builder->minimumSimilarity !== null) {
-            $options[] = 'distance_threshold: ' . $this->distanceThreshold($builder->minimumSimilarity);
+            $options[] = 'distance_threshold: '.$this->distanceThreshold($builder->minimumSimilarity);
         }
 
         if ($vector === [] && $options === []) {
@@ -157,20 +135,16 @@ final class SemanticQueryBuilder
             '%s:([%s]%s)',
             $settings['attribute'],
             implode(', ', $vector),
-            $options === [] ? '' : ', ' . implode(', ', $options)
+            $options === [] ? '' : ', '.implode(', ', $options)
         );
     }
 
     /**
      * Convert a minimum cosine similarity (0..1) into a max vector distance.
-     *
-     * @param mixed $similarity
-     *
-     * @return float
      */
     private function distanceThreshold(mixed $similarity): float
     {
-        if (!is_numeric($similarity) || $similarity < 0 || $similarity > 1) {
+        if (! is_numeric($similarity) || $similarity < 0 || $similarity > 1) {
             throw new ScoutException('The minimum similarity must be between 0 and 1.');
         }
 
@@ -179,17 +153,12 @@ final class SemanticQueryBuilder
 
     /**
      * Append a field to a comma-separated field list unless already present.
-     *
-     * @param string $fields
-     * @param string $field
-     *
-     * @return string
      */
     private function appendField(string $fields, string $field): string
     {
         $fields = array_filter(array_map('trim', explode(',', $fields)));
 
-        if (!in_array($field, $fields, true)) {
+        if (! in_array($field, $fields, true)) {
             $fields[] = $field;
         }
 

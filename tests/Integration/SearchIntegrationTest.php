@@ -10,7 +10,6 @@ beforeEach(function () {
 /**
  * End-to-end collection / document / search flow against a real server.
  */
-
 trait SearchIntegrationTestHelpers
 {
     protected const COLLECTION = 'integration_books';

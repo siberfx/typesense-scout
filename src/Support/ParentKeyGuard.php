@@ -28,7 +28,7 @@ final class ParentKeyGuard
         if ($this->clientKeyHash !== null && hash_equals($this->clientKeyHash, self::hash($parentKey))) {
             throw new InvalidArgumentException(
                 'Refusing to generate a scoped search key from the client API key. '
-                . 'Create a parent key that allows only documents:search and pass that instead.'
+                .'Create a parent key that allows only documents:search and pass that instead.'
             );
         }
     }

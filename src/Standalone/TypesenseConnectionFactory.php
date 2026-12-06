@@ -12,18 +12,16 @@ use Typesense\Client;
 class TypesenseConnectionFactory
 {
     /**
-     * @param array $options The `typesense` config (rate limiting, logging, ...).
+     * @param  array  $options  The `typesense` config (rate limiting, logging, ...).
      */
-    public function __construct(private readonly array $options = [])
-    {
-    }
+    public function __construct(private readonly array $options = []) {}
 
     /**
      * Merge a connection's settings over a fallback array. A connection value
      * is used when present and meaningful; otherwise the fallback value applies.
      *
-     * @param array $connection The connection-specific settings.
-     * @param array $fallback   Values to inherit when the connection omits them.
+     * @param  array  $connection  The connection-specific settings.
+     * @param  array  $fallback  Values to inherit when the connection omits them.
      */
     public function resolveSettings(array $connection, array $fallback = []): array
     {

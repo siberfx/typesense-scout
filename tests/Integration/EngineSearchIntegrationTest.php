@@ -15,7 +15,6 @@ beforeEach(function () {
  * multi-search, escaped filters, and semantic()/hybrid() with native
  * (Typesense-generated) embeddings.
  */
-
 trait EngineSearchIntegrationTestHelpers
 {
     protected const VECTORS = 'integration_engine_vectors';
@@ -24,10 +23,9 @@ trait EngineSearchIntegrationTestHelpers
 
     protected function model(string $collection, array $schema, array $queryBy = ['title']): object
     {
-        return new class($collection, $schema, $queryBy) {
-            public function __construct(private string $collection, private array $schema, private array $queryBy)
-            {
-            }
+        return new class($collection, $schema, $queryBy)
+        {
+            public function __construct(private string $collection, private array $schema, private array $queryBy) {}
 
             public function searchableAs(): string
             {
@@ -122,7 +120,7 @@ test('native semantic and hybrid search', function () {
         // The first run downloads the built-in embedding model.
         $this->client->getCollections()->create($model->getCollectionSchema());
     } catch (\Throwable $e) {
-        skip('Built-in embedding model unavailable: ' . $e->getMessage());
+        skip('Built-in embedding model unavailable: '.$e->getMessage());
     }
 
     $documents = $this->client->getCollections()[self::SEMANTIC]->getDocuments();

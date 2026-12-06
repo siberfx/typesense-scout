@@ -10,7 +10,6 @@ use Siberfx\Typesense\Engines\TypesenseEngine;
  * Typesense server v30 search parameters: synonym sets, curation tags,
  * diversity (MMR), group_max_candidates and the Scout options() passthrough.
  */
-
 trait V30SearchParamsTestHelpers
 {
     protected function engine(): TypesenseEngine
@@ -21,7 +20,8 @@ trait V30SearchParamsTestHelpers
 
     protected function builder(string $query = 'shoes'): Builder
     {
-        $model = new class {
+        $model = new class
+        {
             public function typesenseQueryBy(): array
             {
                 return ['name'];

@@ -11,7 +11,6 @@ use Typesense\MultiSearch;
  * Server v30 options on the standalone connection: union multi-search and
  * collection cloning (optionally with documents).
  */
-
 test('multi search sends body options next to searches', function () {
     $searches = [['collection' => 'posts', 'q' => '*'], ['collection' => 'users', 'q' => '*']];
 

@@ -12,9 +12,7 @@ class BuilderCountRecordingEngine extends TypesenseEngine
 {
     public array $sent = [];
 
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     protected function performSearch(Builder $builder, array $options = []): mixed
     {
@@ -28,10 +26,9 @@ trait BuilderCountTestHelpers
 {
     protected function builder(BuilderCountRecordingEngine $engine): Builder
     {
-        $model = new class($engine) {
-            public function __construct(private BuilderCountRecordingEngine $engine)
-            {
-            }
+        $model = new class($engine)
+        {
+            public function __construct(private BuilderCountRecordingEngine $engine) {}
 
             public function searchableUsing(): BuilderCountRecordingEngine
             {
@@ -51,7 +48,7 @@ trait BuilderCountTestHelpers
 uses(BuilderCountTestHelpers::class);
 
 test('count returns the total without fetching hits', function () {
-    $engine = new BuilderCountRecordingEngine();
+    $engine = new BuilderCountRecordingEngine;
 
     $count = $this->builder($engine)->count();
 
@@ -62,7 +59,7 @@ test('count returns the total without fetching hits', function () {
 });
 
 test('count keeps the builder limit', function () {
-    $engine = new BuilderCountRecordingEngine();
+    $engine = new BuilderCountRecordingEngine;
     $builder = $this->builder($engine)->take(5);
 
     $builder->count();
@@ -71,7 +68,8 @@ test('count keeps the builder limit', function () {
 });
 
 test('count restores the limit when the search fails', function () {
-    $engine = new class extends BuilderCountRecordingEngine {
+    $engine = new class extends BuilderCountRecordingEngine
+    {
         protected function performSearch(Builder $builder, array $options = []): mixed
         {
             throw new \RuntimeException('Search failed.');

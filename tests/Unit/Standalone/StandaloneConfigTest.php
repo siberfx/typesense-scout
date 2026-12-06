@@ -6,7 +6,7 @@ trait StandaloneConfigTestHelpers
 {
     protected function config(): array
     {
-        return require __DIR__ . '/../../../config/typesense.php';
+        return require __DIR__.'/../../../config/typesense.php';
     }
 }
 

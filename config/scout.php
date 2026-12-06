@@ -144,29 +144,29 @@ return [
         // Client settings consumed by the Typesense PHP client. The service
         // provider reads `scout.typesense.client-settings` to build the client.
         'client-settings' => [
-            'api_key'         => env('TYPESENSE_API_KEY'),
+            'api_key' => env('TYPESENSE_API_KEY'),
             // Or read the key from a file outside the project (e.g. a Docker/K8s
             // secret). It is read when the client is built, so `config:cache`
             // stores only this path. `api_key` wins when both are set.
-            'api_key_file'    => env('TYPESENSE_API_KEY_FILE'),
-            'nodes'           => [
+            'api_key_file' => env('TYPESENSE_API_KEY_FILE'),
+            'nodes' => [
                 [
-                    'host'     => env('TYPESENSE_HOST', 'localhost'),
-                    'port'     => env('TYPESENSE_PORT', '8108'),
-                    'path'     => env('TYPESENSE_PATH', ''),
+                    'host' => env('TYPESENSE_HOST', 'localhost'),
+                    'port' => env('TYPESENSE_PORT', '8108'),
+                    'path' => env('TYPESENSE_PATH', ''),
                     'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
                 ],
             ],
-            'nearest_node'    => [
-                'host'     => env('TYPESENSE_HOST', 'localhost'),
-                'port'     => env('TYPESENSE_PORT', '8108'),
-                'path'     => env('TYPESENSE_PATH', ''),
+            'nearest_node' => [
+                'host' => env('TYPESENSE_HOST', 'localhost'),
+                'port' => env('TYPESENSE_PORT', '8108'),
+                'path' => env('TYPESENSE_PATH', ''),
                 'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
             ],
-            'connection_timeout_seconds'   => env('TYPESENSE_CONNECTION_TIMEOUT_SECONDS', 2),
+            'connection_timeout_seconds' => env('TYPESENSE_CONNECTION_TIMEOUT_SECONDS', 2),
             'healthcheck_interval_seconds' => env('TYPESENSE_HEALTHCHECK_INTERVAL_SECONDS', 30),
-            'num_retries'                  => env('TYPESENSE_NUM_RETRIES', 3),
-            'retry_interval_seconds'       => env('TYPESENSE_RETRY_INTERVAL_SECONDS', 1),
+            'num_retries' => env('TYPESENSE_NUM_RETRIES', 3),
+            'retry_interval_seconds' => env('TYPESENSE_RETRY_INTERVAL_SECONDS', 1),
         ],
 
         // Quote where()/whereIn() values so request input cannot change the

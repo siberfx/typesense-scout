@@ -84,26 +84,26 @@ final class SearchOptions
      */
     public static function for(object $builder): self
     {
-        self::$registry ??= new WeakMap();
+        self::$registry ??= new WeakMap;
 
-        return self::$registry[$builder] ??= new self();
+        return self::$registry[$builder] ??= new self;
     }
 
     /**
      * Build the vector_query for nearest-neighbour search against a vector field.
      *
-     * @param array<int, float> $vector
+     * @param  array<int, float>  $vector
      */
     public function nearestNeighbors(string $field, array $vector, int $k = 10, ?float $distanceThreshold = null, ?float $alpha = null): void
     {
-        $options = ['k:' . $k];
+        $options = ['k:'.$k];
 
         if ($distanceThreshold !== null) {
-            $options[] = 'distance_threshold:' . $distanceThreshold;
+            $options[] = 'distance_threshold:'.$distanceThreshold;
         }
 
         if ($alpha !== null) {
-            $options[] = 'alpha:' . $alpha;
+            $options[] = 'alpha:'.$alpha;
         }
 
         $this->vectorQuery = sprintf('%s:([%s], %s)', $field, implode(', ', $vector), implode(', ', $options));

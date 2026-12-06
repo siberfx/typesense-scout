@@ -9,9 +9,7 @@ use Siberfx\Typesense\Engines\TypesenseEngine;
 
 class EngineMapStubRecord
 {
-    public function __construct(private readonly int|string $key)
-    {
-    }
+    public function __construct(private readonly int|string $key) {}
 
     public function getScoutKey(): int|string
     {
@@ -40,7 +38,8 @@ test('map returns hits in result order and drops unknown ids', function () {
         ],
     ];
 
-    $model = new class {
+    $model = new class
+    {
         public function getScoutModelsByIds(Builder $builder, array $ids): EloquentCollection
         {
             // Database order is unrelated to search rank.
@@ -59,7 +58,8 @@ test('map returns hits in result order and drops unknown ids', function () {
 });
 
 test('map returns an empty collection when nothing matched', function () {
-    $model = new class {
+    $model = new class
+    {
         public function newCollection(array $models = []): EloquentCollection
         {
             return new EloquentCollection($models);

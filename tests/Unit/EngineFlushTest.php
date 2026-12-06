@@ -11,7 +11,8 @@ trait EngineFlushTestHelpers
 {
     protected function model(): object
     {
-        return new class {
+        return new class
+        {
             public function searchableAs(): string
             {
                 return 'todos';

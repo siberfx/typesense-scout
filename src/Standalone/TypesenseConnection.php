@@ -28,16 +28,16 @@ use Typesense\SynonymSets;
 class TypesenseConnection
 {
     /**
-     * @param array $publicNode Where browsers reach this cluster with a scoped key:
-     *                          ['host' => ..., 'port' => ..., 'protocol' => ..., 'path' => ...].
-     *                          The manager fills it from the connection's `public`
-     *                          settings, falling back to the first node.
+     * @param  array  $publicNode  Where browsers reach this cluster with a scoped key:
+     *                             ['host' => ..., 'port' => ..., 'protocol' => ..., 'path' => ...].
+     *                             The manager fills it from the connection's `public`
+     *                             settings, falling back to the first node.
      */
     private readonly ParentKeyGuard $parentKeyGuard;
 
     /**
-     * @param string|null $apiKey The client's own API key. When given, it is
-     *                            refused as the parent of a scoped search key.
+     * @param  string|null  $apiKey  The client's own API key. When given, it is
+     *                               refused as the parent of a scoped search key.
      */
     public function __construct(
         private readonly Client $client,
@@ -56,8 +56,8 @@ class TypesenseConnection
     // ---- Collections ---------------------------------------------------
 
     /**
-     * @param array $options Query parameters, e.g. ['src_name' => 'books'] to
-     *                       clone another collection's schema.
+     * @param  array  $options  Query parameters, e.g. ['src_name' => 'books'] to
+     *                          clone another collection's schema.
      */
     public function createCollection(array $schema, array $options = []): array
     {
@@ -148,10 +148,10 @@ class TypesenseConnection
     /**
      * Federated multi-search.
      *
-     * @param array $searches List of search objects (each with `collection`, `q`, ...).
-     * @param array $common   Query parameters common to all searches.
-     * @param array $body     Extra request body options, e.g. ['union' => true,
-     *                        'remove_duplicates' => false] (server v30+).
+     * @param  array  $searches  List of search objects (each with `collection`, `q`, ...).
+     * @param  array  $common  Query parameters common to all searches.
+     * @param  array  $body  Extra request body options, e.g. ['union' => true,
+     *                       'remove_duplicates' => false] (server v30+).
      */
     public function multiSearch(array $searches, array $common = [], array $body = []): array
     {
@@ -162,7 +162,7 @@ class TypesenseConnection
      * Union search (server v30+): merge the hits of every search into one
      * ordered result set.
      *
-     * @param array $options Extra body options, e.g. ['remove_duplicates' => false].
+     * @param  array  $options  Extra body options, e.g. ['remove_duplicates' => false].
      */
     public function unionSearch(array $searches, array $common = [], array $options = []): array
     {
@@ -190,10 +190,10 @@ class TypesenseConnection
      * Browser credentials for searching straight from the frontend: a scoped key
      * plus the public host to send it to, as one array ready to hand to a SPA.
      *
-     * @param string   $searchKey  Parent key; it must allow only `documents:search`.
-     * @param array    $parameters Embedded search parameters, e.g. ['filter_by' => 'tenant:7'].
-     * @param int|null $ttlSeconds Seconds until the key expires. Null leaves
-     *                             `expires_at` as given in $parameters (if at all).
+     * @param  string  $searchKey  Parent key; it must allow only `documents:search`.
+     * @param  array  $parameters  Embedded search parameters, e.g. ['filter_by' => 'tenant:7'].
+     * @param  int|null  $ttlSeconds  Seconds until the key expires. Null leaves
+     *                                `expires_at` as given in $parameters (if at all).
      * @return array{key: string, host: string|null, port: int|null, protocol: string|null, path: string, expires_at: int|null}
      */
     public function browserCredentials(string $searchKey, array $parameters = [], ?int $ttlSeconds = 3600): array
@@ -233,7 +233,7 @@ class TypesenseConnection
      * Point an alias at another collection, e.g. after reindexing into a fresh
      * collection, so searches switch over without downtime.
      *
-     * @param bool $dropPrevious Delete the collection the alias pointed to before.
+     * @param  bool  $dropPrevious  Delete the collection the alias pointed to before.
      * @return string|null The collection the alias pointed to before, or null
      *                     when the alias is new.
      */

@@ -16,7 +16,6 @@ use Typesense\Collection;
  * Scout semantic() / hybrid() support, ported from laravel/scout 11.7's
  * TypesenseEngine tests and adapted to this engine.
  */
-
 trait SemanticSearchTestHelpers
 {
     protected const GENERATED = ['driver' => 'laravel-ai', 'attribute' => 'embedding', 'dimensions' => 2];
@@ -30,7 +29,8 @@ trait SemanticSearchTestHelpers
     {
         $typesense ??= $this->createStub(Typesense::class);
 
-        return new class($typesense, ['model-settings' => [SemanticModel::class => ['embedding' => $embedding]]] + $config) extends TypesenseEngine {
+        return new class($typesense, ['model-settings' => [SemanticModel::class => ['embedding' => $embedding]]] + $config) extends TypesenseEngine
+        {
             public array $embedded = [];
 
             protected function generateEmbeddings(array $inputs, array $settings): array
@@ -54,7 +54,7 @@ trait SemanticSearchTestHelpers
 
     protected function builder(string $query, array $queryBy = ['name']): Builder
     {
-        $model = new SemanticModel();
+        $model = new SemanticModel;
         $model->queryBy = $queryBy;
 
         return new Builder($model, $query);
@@ -87,7 +87,7 @@ test('hybrid search accepts a precomputed query vector and normalizes weights', 
 
     expect($params['q'])->toBe('red shoes');
     expect($params['query_by'])->toBe('name');
-    expect($params['vector_query'])->toBe('embedding:([0.4, 0.6], alpha: ' . (2 / 3) . ')');
+    expect($params['vector_query'])->toBe('embedding:([0.4, 0.6], alpha: '.(2 / 3).')');
     expect($engine->embedded)->toBe([]);
 });
 
@@ -144,7 +144,6 @@ test('semantic search cannot be combined with a manual vector query', function (
     expect(function () {
         $builder = $this->builder('red shoes')->semantic()->nearestNeighbors('embedding', [0.1]);
 
-
         $this->params($this->engine(self::NATIVE), $builder);
     })->toThrow(ScoutException::class, 'cannot be combined with vectorQuery() or nearestNeighbors()');
 });
@@ -153,9 +152,8 @@ test('semantic search requires embedding settings', function () {
     expect(function () {
         $engine = new TypesenseEngine($this->createStub(Typesense::class));
 
-
         $this->params($engine, $this->builder('red shoes')->semantic());
-    })->toThrow(ScoutException::class, 'No Typesense embedding settings have been configured for [' . SemanticModel::class . '].');
+    })->toThrow(ScoutException::class, 'No Typesense embedding settings have been configured for ['.SemanticModel::class.'].');
 });
 
 test('generated embeddings require dimensions', function () {
@@ -226,7 +224,7 @@ class SemanticModel extends Model
 
     public static function fake(int $id, string $name, ?array $precomputed = null): self
     {
-        $model = new self();
+        $model = new self;
         $model->id = $id;
         $model->name = $name;
         $model->precomputed = $precomputed;

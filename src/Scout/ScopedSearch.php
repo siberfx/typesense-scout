@@ -2,6 +2,7 @@
 
 namespace Siberfx\Typesense\Scout;
 
+use Illuminate\Database\Eloquent\Model;
 use Laravel\Scout\Builder;
 use Siberfx\Typesense\Engines\TypesenseEngine;
 use Siberfx\Typesense\Typesense;
@@ -16,20 +17,18 @@ use Typesense\Client;
 final class ScopedSearch
 {
     /**
-     * @param class-string<\Illuminate\Database\Eloquent\Model> $modelClass
-     * @param array<string, mixed> $engineConfig The `scout.typesense` configuration.
+     * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>  $engineConfig  The `scout.typesense` configuration.
      */
     public function __construct(
         private readonly string $modelClass,
         private readonly Client $client,
         private readonly array $engineConfig,
         private readonly bool $softDelete = false,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param string $query
-     * @param callable|null $callback
+     * @param  callable|null  $callback
      */
     public function search(string $query = '', $callback = null): Builder
     {

@@ -7,12 +7,11 @@ namespace Siberfx\Typesense\Tests\Unit;
  * The service provider and Typesense class read
  * `scout.typesense.client-settings`, so that key must exist.
  */
-
 trait ScoutConfigTestHelpers
 {
     protected function config(): array
     {
-        return require __DIR__ . '/../../config/scout.php';
+        return require __DIR__.'/../../config/scout.php';
     }
 }
 
@@ -35,7 +34,7 @@ test('the template escapes where values by default', function () {
 test('the template does not default the api key to a placeholder', function () {
     // A placeholder key would be sent to the server and fail with a 401 later.
     // Reading the source keeps the test independent of TYPESENSE_API_KEY in the environment.
-    $source = file_get_contents(__DIR__ . '/../../config/scout.php');
+    $source = file_get_contents(__DIR__.'/../../config/scout.php');
 
     expect($source)->not->toContain("'xyz'");
 });

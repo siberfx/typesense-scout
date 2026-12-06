@@ -2,10 +2,6 @@
 
 namespace Siberfx\Typesense\Engines;
 
-use Siberfx\Typesense\Engines\Filters\FilterBuilder;
-use Siberfx\Typesense\Engines\Semantic\EmbeddingSettings;
-use Siberfx\Typesense\Engines\Semantic\SemanticQueryBuilder;
-use Siberfx\Typesense\Typesense;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -17,6 +13,10 @@ use Laravel\Scout\Builder;
 use Laravel\Scout\Contracts\SupportsSemanticSearch;
 use Laravel\Scout\Engines\Engine;
 use Laravel\Scout\Exceptions\ScoutException;
+use Siberfx\Typesense\Engines\Filters\FilterBuilder;
+use Siberfx\Typesense\Engines\Semantic\EmbeddingSettings;
+use Siberfx\Typesense\Engines\Semantic\SemanticQueryBuilder;
+use Siberfx\Typesense\Typesense;
 use Typesense\Exceptions\ObjectAlreadyExists;
 use Typesense\Exceptions\ObjectNotFound;
 use Typesense\Exceptions\ObjectUnprocessable;
@@ -39,23 +39,17 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      */
     public const DELETE_BATCH_SIZE = 100;
 
-    /**
-     * @var Typesense
-     */
     private Typesense $typesense;
 
     /**
      * The `scout.typesense` configuration (used for `model-settings`).
-     *
-     * @var array
      */
     private array $config = [];
 
     /**
      * TypesenseEngine constructor.
      *
-     * @param Typesense $typesense
-     * @param array $config The `scout.typesense` configuration.
+     * @param  array  $config  The `scout.typesense` configuration.
      */
     public function __construct(Typesense $typesense, array $config = [])
     {
@@ -64,11 +58,12 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     }
 
     /**
-     * @param \Illuminate\Database\Eloquent\Collection<int, Model>|Model[] $models
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Model>|Model[]  $models
      *
      * @throws \Http\Client\Exception
      * @throws \JsonException
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
+     *
      * @noinspection NotOptimalIfConditionsInspection
      */
     public function update($models): void
@@ -89,7 +84,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         }
 
         $records = $models->map(static fn ($model) => ['model' => $model, 'document' => $model->toSearchableArray()])
-            ->filter(static fn (array $record) => !empty($record['document']))
+            ->filter(static fn (array $record) => ! empty($record['document']))
             ->values()
             ->all();
 
@@ -101,7 +96,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
             ? $this->embeddings()->settings($models->first())
             : null;
 
-        $documents = $settings !== null && !$this->embeddings()->usesNative($settings)
+        $documents = $settings !== null && ! $this->embeddings()->usesNative($settings)
             ? $this->addEmbeddingsToDocuments($records, $settings)
             : array_column($records, 'document');
 
@@ -174,10 +169,8 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      * which is sent to the Laravel AI SDK in batches of 100, or a ready-made
      * embedding array, which is used as-is.
      *
-     * @param array $records List of ['model' => Model, 'document' => array].
-     * @param array $settings Validated embedding settings.
-     *
-     * @return array
+     * @param  array  $records  List of ['model' => Model, 'document' => array].
+     * @param  array  $settings  Validated embedding settings.
      */
     protected function addEmbeddingsToDocuments(array $records, array $settings): array
     {
@@ -188,7 +181,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
             $vectors = [];
 
             foreach ($batch as $index => $record) {
-                if (!method_exists($record['model'], 'toSearchableEmbedding')) {
+                if (! method_exists($record['model'], 'toSearchableEmbedding')) {
                     throw new ScoutException('Searchable models using generated embeddings must define a [toSearchableEmbedding] method.');
                 }
 
@@ -200,7 +193,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
                     continue;
                 }
 
-                if (!is_string($input) || trim($input) === '') {
+                if (! is_string($input) || trim($input) === '') {
                     throw new ScoutException('The [toSearchableEmbedding] method must return a non-empty string or an embedding array.');
                 }
 
@@ -230,10 +223,10 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      * DELETE_BATCH_SIZE ids, so removing many models takes a few requests
      * rather than one per model. Ids that are not indexed are ignored.
      *
-     * @param \Illuminate\Database\Eloquent\Collection $models
+     * @param  \Illuminate\Database\Eloquent\Collection  $models
      *
      * @throws \Http\Client\Exception
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
      */
     public function delete($models): void
     {
@@ -258,20 +251,16 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      * Build an `id:[...]` filter. Each id is backtick-quoted, so ids holding
      * commas, spaces or filter syntax cannot change the filter.
      *
-     * @param array<int, string> $ids
+     * @param  array<int, string>  $ids
      */
     private static function idFilter(array $ids): string
     {
-        return 'id:[' . implode(',', array_map(FilterBuilder::escapeFilterValue(...), $ids)) . ']';
+        return 'id:['.implode(',', array_map(FilterBuilder::escapeFilterValue(...), $ids)).']';
     }
 
     /**
-     * @param \Laravel\Scout\Builder $builder
-     *
-     * @return mixed
      * @throws \Http\Client\Exception
-     *
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
      */
     public function search(Builder $builder): mixed
     {
@@ -279,14 +268,11 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     }
 
     /**
-     * @param \Laravel\Scout\Builder $builder
-     * @param int $perPage
-     * @param int $page
+     * @param  int  $perPage
+     * @param  int  $page
      *
-     * @return mixed
      * @throws \Http\Client\Exception
-     *
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
      */
     public function paginate(Builder $builder, $perPage, $page): mixed
     {
@@ -301,10 +287,6 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      * would silently revert to the server defaults, and an empty `q` (a
      * filter-only search) would be dropped entirely even though Typesense
      * requires the parameter.
-     *
-     * @param array $params
-     *
-     * @return array
      */
     private function filterSearchParams(array $params): array
     {
@@ -315,103 +297,96 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         );
     }
 
-    /**
-     * @param \Laravel\Scout\Builder $builder
-     * @param int $page
-     * @param int|null $perPage
-     *
-     * @return array
-     */
-    private function buildSearchParams(Builder $builder, int $page, int|null $perPage): array
+    private function buildSearchParams(Builder $builder, int $page, ?int $perPage): array
     {
         $searchOptions = SearchOptions::for($builder);
 
         $params = [
-            'q'                          => $builder->query,
-            'query_by'                   => implode(',', $builder->model->typesenseQueryBy()),
-            'filter_by'                  => $this->filters($builder),
-            'per_page'                   => $perPage,
-            'page'                       => $page,
-            'highlight_start_tag'        => $searchOptions->startTag,
-            'highlight_end_tag'          => $searchOptions->endTag,
-            'snippet_threshold'          => $searchOptions->snippetThreshold,
-            'exhaustive_search'          => $searchOptions->exhaustiveSearch,
-            'use_cache'                  => $searchOptions->useCache,
-            'cache_ttl'                  => $searchOptions->cacheTtl,
-            'prioritize_exact_match'     => $searchOptions->prioritizeExactMatch,
-            'enable_overrides'           => $searchOptions->enableOverrides,
+            'q' => $builder->query,
+            'query_by' => implode(',', $builder->model->typesenseQueryBy()),
+            'filter_by' => $this->filters($builder),
+            'per_page' => $perPage,
+            'page' => $page,
+            'highlight_start_tag' => $searchOptions->startTag,
+            'highlight_end_tag' => $searchOptions->endTag,
+            'snippet_threshold' => $searchOptions->snippetThreshold,
+            'exhaustive_search' => $searchOptions->exhaustiveSearch,
+            'use_cache' => $searchOptions->useCache,
+            'cache_ttl' => $searchOptions->cacheTtl,
+            'prioritize_exact_match' => $searchOptions->prioritizeExactMatch,
+            'enable_overrides' => $searchOptions->enableOverrides,
             'highlight_affix_num_tokens' => $searchOptions->highlightAffixNumTokens,
-            'infix'                      => $searchOptions->infix,
+            'infix' => $searchOptions->infix,
         ];
 
         if ($searchOptions->limitHits > 0) {
             $params['limit_hits'] = $searchOptions->limitHits;
         }
 
-        if (!empty($searchOptions->groupBy)) {
+        if (! empty($searchOptions->groupBy)) {
             $params['group_by'] = implode(',', $searchOptions->groupBy);
             $params['group_limit'] = $searchOptions->groupByLimit;
         }
 
-        if (!empty($searchOptions->facetBy)) {
+        if (! empty($searchOptions->facetBy)) {
             $params['facet_by'] = implode(',', $searchOptions->facetBy);
             $params['max_facet_values'] = $searchOptions->maxFacetValues;
         }
 
-        if (!empty($searchOptions->facetQuery)) {
+        if (! empty($searchOptions->facetQuery)) {
             $params['facet_query'] = $searchOptions->facetQuery;
         }
 
-        if (!empty($searchOptions->includeFields)) {
+        if (! empty($searchOptions->includeFields)) {
             $params['include_fields'] = implode(',', $searchOptions->includeFields);
         }
 
-        if (!empty($searchOptions->excludeFields)) {
+        if (! empty($searchOptions->excludeFields)) {
             $params['exclude_fields'] = implode(',', $searchOptions->excludeFields);
         }
 
-        if (!empty($searchOptions->highlightFields)) {
+        if (! empty($searchOptions->highlightFields)) {
             $params['highlight_fields'] = implode(',', $searchOptions->highlightFields);
         }
 
-        if (!empty($searchOptions->highlightFullFields)) {
+        if (! empty($searchOptions->highlightFullFields)) {
             $params['highlight_full_fields'] = implode(',', $searchOptions->highlightFullFields);
         }
 
-        if (!empty($searchOptions->pinnedHits)) {
+        if (! empty($searchOptions->pinnedHits)) {
             $params['pinned_hits'] = implode(',', $searchOptions->pinnedHits);
         }
 
-        if (!empty($searchOptions->hiddenHits)) {
+        if (! empty($searchOptions->hiddenHits)) {
             $params['hidden_hits'] = implode(',', $searchOptions->hiddenHits);
         }
 
-        if (!empty($searchOptions->locationOrderBy)) {
+        if (! empty($searchOptions->locationOrderBy)) {
             $params['sort_by'] = $this->parseOrderByLocation(...$searchOptions->locationOrderBy);
         }
 
-        if (!empty($builder->orders)) {
-            if (!empty($params['sort_by'])) {
+        if (! empty($builder->orders)) {
+            if (! empty($params['sort_by'])) {
                 $params['sort_by'] .= ',';
             } else {
                 $params['sort_by'] = '';
             }
             $params['sort_by'] .= $this->parseOrderBy($builder->orders);
         }
-        
-        if (!empty($searchOptions->prefix)) {
+
+        if (! empty($searchOptions->prefix)) {
             $params['prefix'] = $searchOptions->prefix;
         }
 
-        if (!empty($searchOptions->vectorQuery)) {
+        if (! empty($searchOptions->vectorQuery)) {
             $params['vector_query'] = $searchOptions->vectorQuery;
         }
 
-        if (!empty($searchOptions->synonymSets)) {
+        if (! empty($searchOptions->synonymSets)) {
             $params['synonym_sets'] = implode(',', $searchOptions->synonymSets);
         }
 
-        if (!empty($searchOptions->curationTags)) {
+        if (! empty($searchOptions->curationTags)) {
             $params['curation_tags'] = implode(',', $searchOptions->curationTags);
         }
 
@@ -432,17 +407,12 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
 
     /**
      * Generate embeddings through the optional Laravel AI SDK (laravel/ai).
-     *
-     * @param array $inputs
-     * @param array $settings
-     *
-     * @return array
      */
     protected function generateEmbeddings(array $inputs, array $settings): array
     {
         $embeddingsClass = 'Laravel\\Ai\\Embeddings';
 
-        if (!class_exists($embeddingsClass)) {
+        if (! class_exists($embeddingsClass)) {
             throw new ScoutException('Semantic search requires the Laravel AI SDK. Please install the [laravel/ai] package.');
         }
 
@@ -453,7 +423,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
 
         $embeddings = $response->embeddings;
 
-        if (!is_array($embeddings) || count($embeddings) !== count($inputs)) {
+        if (! is_array($embeddings) || count($embeddings) !== count($inputs)) {
             throw new ScoutException('Laravel AI returned an unexpected number of embeddings.');
         }
 
@@ -463,47 +433,33 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     /**
      * Parse location order by for sort_by.
      *
-     * @param string $column
-     * @param float $lat
-     * @param float $lng
-     * @param string $direction
      *
-     * @return string
      * @noinspection PhpPureAttributeCanBeAddedInspection
      */
     private function parseOrderByLocation(string $column, float $lat, float $lng, string $direction = 'asc'): string
     {
         $direction = Str::lower($direction) === 'asc' ? 'asc' : 'desc';
-        $str = $column . '(' . $lat . ', ' . $lng . ')';
+        $str = $column.'('.$lat.', '.$lng.')';
 
-        return $str . ':' . $direction;
+        return $str.':'.$direction;
     }
 
     /**
      * Parse sort_by fields.
-     *
-     * @param array $orders
-     *
-     * @return string
      */
     private function parseOrderBy(array $orders): string
     {
         $sortByArr = [];
         foreach ($orders as $order) {
-            $sortByArr[] = $order['column'] . ':' . $order['direction'];
+            $sortByArr[] = $order['column'].':'.$order['direction'];
         }
 
         return implode(',', $sortByArr);
     }
 
     /**
-     * @param \Laravel\Scout\Builder $builder
-     * @param array $options
-     *
-     * @return mixed
      * @throws \Http\Client\Exception
-     *
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
      */
     protected function performSearch(Builder $builder, array $options = []): mixed
     {
@@ -522,7 +478,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
             return $this->typesense->multiSearch(...$this->moveVectorQueryIntoSearches($searchOptions->optionsMulti, $options));
         }
 
-        if (!isset($options['vector_query'])) {
+        if (! isset($options['vector_query'])) {
             return $this->typesense->withCollection(
                 $builder->model,
                 static fn ($collection) => $collection->getDocuments()->search($options)
@@ -556,8 +512,6 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      * into each search body (unless a search defines its own), for the same
      * query-string length reason as single vector searches.
      *
-     * @param array $searches
-     * @param array $commonParams
      *
      * @return array{0: array, 1: array}
      */
@@ -577,30 +531,24 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
 
     /**
      * Convert a multi-search error entry into the matching Typesense exception.
-     *
-     * @param array $result
-     *
-     * @return \Typesense\Exceptions\TypesenseClientError
      */
     private function marshalMultiSearchException(array $result): TypesenseClientError
     {
         $exception = match ((int) ($result['code'] ?? 500)) {
-            400 => new RequestMalformed(),
-            401 => new RequestUnauthorized(),
-            404 => new ObjectNotFound(),
-            409 => new ObjectAlreadyExists(),
-            422 => new ObjectUnprocessable(),
-            503 => new ServiceUnavailable(),
-            default => new TypesenseClientError(),
+            400 => new RequestMalformed,
+            401 => new RequestUnauthorized,
+            404 => new ObjectNotFound,
+            409 => new ObjectAlreadyExists,
+            422 => new ObjectUnprocessable,
+            503 => new ServiceUnavailable,
+            default => new TypesenseClientError,
         };
 
         return $exception->setMessage((string) $result['error']);
     }
 
     /**
-     * @param mixed $results
-     *
-     * @return \Illuminate\Support\Collection
+     * @param  mixed  $results
      */
     public function mapIds($results): Collection
     {
@@ -612,13 +560,11 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      * handling grouped (`group_by`) responses, whose hits live under
      * `grouped_hits` instead of `hits`.
      *
-     * @param mixed $results
-     *
-     * @return array
+     * @param  mixed  $results
      */
     private function extractHitIds($results): array
     {
-        $grouped = !empty($results['grouped_hits'] ?? null);
+        $grouped = ! empty($results['grouped_hits'] ?? null);
 
         return collect($grouped ? $results['grouped_hits'] : ($results['hits'] ?? []))
             ->pluck($grouped ? 'hits.0.document.id' : 'document.id')
@@ -627,11 +573,8 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     }
 
     /**
-     * @param \Laravel\Scout\Builder $builder
-     * @param mixed $results
-     * @param \Illuminate\Database\Eloquent\Model $model
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @param  mixed  $results
+     * @param  Model  $model
      */
     public function map(Builder $builder, $results, $model): \Illuminate\Database\Eloquent\Collection
     {
@@ -654,21 +597,21 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function getTotalCount($results): int
     {
-        return (int)($results['found'] ?? 0);
+        return (int) ($results['found'] ?? 0);
     }
 
     /**
      * Drop the model's collection. A collection that does not exist counts as
      * already flushed: it is not created first just to be deleted.
      *
-     * @param \Illuminate\Database\Eloquent\Model $model
+     * @param  Model  $model
      *
      * @throws \Http\Client\Exception
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
      */
     public function flush($model): void
     {
@@ -681,22 +624,14 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         }
     }
 
-    /**
-     * @param $model
-     *
-     * @return bool
-     */
     protected function usesSoftDelete($model): bool
     {
         return in_array(SoftDeletes::class, class_uses_recursive($model), true);
     }
 
     /**
-     * @param \Laravel\Scout\Builder $builder
-     * @param mixed $results
-     * @param \Illuminate\Database\Eloquent\Model $model
-     *
-     * @return \Illuminate\Support\LazyCollection
+     * @param  mixed  $results
+     * @param  Model  $model
      */
     public function lazyMap(Builder $builder, $results, $model): LazyCollection
     {
@@ -720,12 +655,9 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     }
 
     /**
-     * @param string $name
-     * @param array $options
+     * @param  string  $name
      *
-     * @return void
-     * @throws \Exception
-     *
+     * @throws Exception
      */
     public function createIndex($name, array $options = []): void
     {
@@ -733,13 +665,11 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     }
 
     /**
-     * @param string $name
+     * @param  string  $name
      *
-     * @return array
-     * @throws \Typesense\Exceptions\TypesenseClientError
+     * @throws TypesenseClientError
      * @throws \Http\Client\Exception
-     *
-     * @throws \Typesense\Exceptions\ObjectNotFound
+     * @throws ObjectNotFound
      */
     public function deleteIndex($name): array
     {
