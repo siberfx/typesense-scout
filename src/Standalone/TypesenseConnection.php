@@ -4,6 +4,7 @@ namespace Siberfx\Typesense\Standalone;
 
 use Siberfx\Typesense\Classes\SearchResult;
 use Siberfx\Typesense\Concerns\HidesClientSecrets;
+use Siberfx\Typesense\Support\MultiSearchErrors;
 use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Aliases;
 use Typesense\Analytics;
@@ -13,6 +14,7 @@ use Typesense\Conversations;
 use Typesense\CurationSets;
 use Typesense\Debug;
 use Typesense\Exceptions\ObjectNotFound;
+use Typesense\Exceptions\TypesenseClientError;
 use Typesense\Health;
 use Typesense\Keys;
 use Typesense\Metrics;
@@ -169,6 +171,17 @@ class TypesenseConnection
     public function multiSearch(array $searches, array $common = [], array $body = []): array
     {
         return $this->client->getMultiSearch()->perform(array_merge($body, ['searches' => $searches]), $common);
+    }
+
+    /**
+     * Same as multiSearch(), but throws when any search in the batch failed,
+     * instead of returning its error entry among the successful results.
+     *
+     * @throws TypesenseClientError
+     */
+    public function multiSearchStrict(array $searches, array $common = [], array $body = []): array
+    {
+        return MultiSearchErrors::assertNone($this->multiSearch($searches, $common, $body));
     }
 
     /**

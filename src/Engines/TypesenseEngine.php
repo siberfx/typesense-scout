@@ -16,13 +16,9 @@ use Laravel\Scout\Exceptions\ScoutException;
 use Siberfx\Typesense\Engines\Filters\FilterBuilder;
 use Siberfx\Typesense\Engines\Semantic\EmbeddingSettings;
 use Siberfx\Typesense\Engines\Semantic\SemanticQueryBuilder;
+use Siberfx\Typesense\Support\MultiSearchErrors;
 use Siberfx\Typesense\Typesense;
-use Typesense\Exceptions\ObjectAlreadyExists;
 use Typesense\Exceptions\ObjectNotFound;
-use Typesense\Exceptions\ObjectUnprocessable;
-use Typesense\Exceptions\RequestMalformed;
-use Typesense\Exceptions\RequestUnauthorized;
-use Typesense\Exceptions\ServiceUnavailable;
 use Typesense\Exceptions\TypesenseClientError;
 
 /**
@@ -504,7 +500,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         $result = $results['results'][0] ?? [];
 
         if (isset($result['error'])) {
-            throw $this->marshalMultiSearchException($result);
+            throw MultiSearchErrors::exceptionFor($result);
         }
 
         return $result;
@@ -530,24 +526,6 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         }
 
         return [['searches' => $searches], $commonParams];
-    }
-
-    /**
-     * Convert a multi-search error entry into the matching Typesense exception.
-     */
-    private function marshalMultiSearchException(array $result): TypesenseClientError
-    {
-        $exception = match ((int) ($result['code'] ?? 500)) {
-            400 => new RequestMalformed,
-            401 => new RequestUnauthorized,
-            404 => new ObjectNotFound,
-            409 => new ObjectAlreadyExists,
-            422 => new ObjectUnprocessable,
-            503 => new ServiceUnavailable,
-            default => new TypesenseClientError,
-        };
-
-        return $exception->setMessage((string) $result['error']);
     }
 
     /**

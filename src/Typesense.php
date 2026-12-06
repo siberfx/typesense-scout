@@ -12,6 +12,7 @@ use Siberfx\Typesense\Classes\TypesenseDocumentIndexResponse;
 use Siberfx\Typesense\Concerns\HidesClientSecrets;
 use Siberfx\Typesense\Scout\ScopedSearch;
 use Siberfx\Typesense\Support\ClientSettings;
+use Siberfx\Typesense\Support\MultiSearchErrors;
 use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Client;
 use Typesense\Collection;
@@ -286,6 +287,18 @@ class Typesense
     public function multiSearch(array $searchRequests, array $commonSearchParams): array
     {
         return $this->client->multiSearch->perform($searchRequests, $commonSearchParams);
+    }
+
+    /**
+     * Same as multiSearch(), but throws when any search in the batch failed,
+     * instead of returning its error entry among the successful results.
+     *
+     * @throws TypesenseClientError E.g. ObjectNotFound for a missing collection,
+     *                              with the failed search's position in the message.
+     */
+    public function multiSearchStrict(array $searchRequests, array $commonSearchParams = []): array
+    {
+        return MultiSearchErrors::assertNone($this->multiSearch($searchRequests, $commonSearchParams));
     }
 
     /**

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static array search(string $collection, array $params)
  * @method static \Siberfx\Typesense\Classes\SearchResult searchResult(string $collection, array $params)
  * @method static array multiSearch(array $searches, array $common = [], array $body = [])
+ * @method static array multiSearchStrict(array $searches, array $common = [], array $body = [])
  * @method static array unionSearch(array $searches, array $common = [], array $options = [])
  * @method static string generateScopedSearchKey(string $searchKey, array $parameters)
  * @method static array browserCredentials(string $searchKey, array $parameters = [], ?int $ttlSeconds = 3600)
