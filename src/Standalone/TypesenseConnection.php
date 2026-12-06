@@ -2,6 +2,7 @@
 
 namespace Siberfx\Typesense\Standalone;
 
+use Siberfx\Typesense\Classes\SearchResult;
 use Siberfx\Typesense\Concerns\HidesClientSecrets;
 use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Aliases;
@@ -146,6 +147,15 @@ class TypesenseConnection
     public function search(string $collection, array $params): array
     {
         return $this->client->getCollections()[$collection]->getDocuments()->search($params);
+    }
+
+    /**
+     * Same as search(), returned as a typed SearchResult (documents(), ids(),
+     * facet(), found, ...). Array access on it still reads the raw response.
+     */
+    public function searchResult(string $collection, array $params): SearchResult
+    {
+        return SearchResult::fromArray($this->search($collection, $params));
     }
 
     /**
