@@ -3,11 +3,11 @@
 namespace Siberfx\Typesense\Tests\Unit;
 
 use Illuminate\Container\Container;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Facade;
 use Laravel\Scout\EngineManager;
 use ReflectionProperty;
 use Siberfx\Typesense\Engines\TypesenseEngine;
+use Siberfx\Typesense\Tests\Support\ArrayConfig;
 use Siberfx\Typesense\Typesense;
 use Siberfx\Typesense\TypesenseServiceProvider;
 
@@ -29,49 +29,12 @@ class ServiceProviderTestApp extends Container
     }
 }
 
-class ServiceProviderTestConfig implements \ArrayAccess
-{
-    public function __construct(private array $items)
-    {
-    }
-
-    public function get($key, $default = null): mixed
-    {
-        return Arr::get($this->items, $key, $default);
-    }
-
-    public function set($key, $value = null): void
-    {
-        Arr::set($this->items, $key, $value);
-    }
-
-    public function offsetExists(mixed $key): bool
-    {
-        return Arr::has($this->items, $key);
-    }
-
-    public function offsetGet(mixed $key): mixed
-    {
-        return $this->get($key);
-    }
-
-    public function offsetSet(mixed $key, mixed $value): void
-    {
-        $this->set($key, $value);
-    }
-
-    public function offsetUnset(mixed $key): void
-    {
-        Arr::forget($this->items, $key);
-    }
-}
-
 trait ServiceProviderTestHelpers
 {
     protected function bootedApp(): ServiceProviderTestApp
     {
         $app = new ServiceProviderTestApp();
-        $app->instance('config', new ServiceProviderTestConfig([
+        $app->instance('config', new ArrayConfig([
             'scout' => ['typesense' => ['client-settings' => [
                 'api_key' => 'xyz',
                 'nodes' => [['host' => 'localhost', 'port' => '8108', 'protocol' => 'http']],

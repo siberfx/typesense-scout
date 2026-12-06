@@ -10,6 +10,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 use Laravel\Scout\Builder;
@@ -77,7 +78,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         }
 
         if ($this->usesSoftDelete($models->first())) {
-            if (config('scout.soft_delete', false)) {
+            if (Config::get('scout.soft_delete', false)) {
                 $models->each->pushSoftDeleteMetadata();
             } else {
                 // Trashed models must not be (re-)indexed when soft-deleted

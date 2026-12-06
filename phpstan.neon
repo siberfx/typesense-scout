@@ -16,10 +16,6 @@ parameters:
         -
             identifier: trait.unused
             path: src/Concerns/HasScopedApiKey.php
-        # config() is a Laravel helper; the package is analysed without the framework booted.
-        -
-            identifier: function.notFound
-            path: src/Engines/TypesenseEngine.php
         # Scout adds these methods to models through the Searchable trait, which the Model type does not show.
         -
             identifier: method.notFound
