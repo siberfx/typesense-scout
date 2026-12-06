@@ -5,6 +5,7 @@ namespace Siberfx\Typesense;
 use Siberfx\Typesense\Engines\TypesenseEngine;
 use Siberfx\Typesense\Mixin\BuilderMixin;
 use Siberfx\Typesense\Standalone\TypesenseManager;
+use Siberfx\Typesense\Support\ClientSettings;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Scout\Builder;
@@ -47,7 +48,10 @@ class TypesenseServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Typesense::class, static function () {
-            $client = new Client(Config::get('scout.typesense.client-settings'));
+            $client = new Client(ClientSettings::prepare(
+                Config::get('scout.typesense.client-settings', []),
+                Config::get('typesense', []),
+            ));
 
             return new Typesense($client);
         });

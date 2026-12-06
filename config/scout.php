@@ -145,6 +145,10 @@ return [
         // provider reads `scout.typesense.client-settings` to build the client.
         'client-settings' => [
             'api_key'         => env('TYPESENSE_API_KEY'),
+            // Or read the key from a file outside the project (e.g. a Docker/K8s
+            // secret). It is read when the client is built, so `config:cache`
+            // stores only this path. `api_key` wins when both are set.
+            'api_key_file'    => env('TYPESENSE_API_KEY_FILE'),
             'nodes'           => [
                 [
                     'host'     => env('TYPESENSE_HOST', 'localhost'),

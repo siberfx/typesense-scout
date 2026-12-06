@@ -2,6 +2,7 @@
 
 namespace Siberfx\Typesense\Standalone;
 
+use Siberfx\Typesense\Support\ClientSettings;
 use Typesense\Client;
 
 /**
@@ -10,6 +11,13 @@ use Typesense\Client;
  */
 class TypesenseConnectionFactory
 {
+    /**
+     * @param array $options The `typesense` config (rate limiting, logging, ...).
+     */
+    public function __construct(private readonly array $options = [])
+    {
+    }
+
     /**
      * Merge a connection's settings over a fallback array. A connection value
      * is used when present and meaningful; otherwise the fallback value applies.
@@ -38,10 +46,10 @@ class TypesenseConnectionFactory
 
     /**
      * Construct a Typesense client. Construction does not open a connection;
-     * the first request triggers HTTP client discovery (php-http/discovery).
+     * `api_key_file` is read here, so cached config holds only the file path.
      */
     public function make(array $settings): Client
     {
-        return new Client($settings);
+        return new Client(ClientSettings::prepare($settings, $this->options));
     }
 }

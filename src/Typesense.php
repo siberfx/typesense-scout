@@ -9,6 +9,7 @@ use Typesense\Exceptions\TypesenseClientError;
 use Siberfx\Typesense\Classes\CollectionIndexCache;
 use Siberfx\Typesense\Classes\TypesenseDocumentIndexResponse;
 use Siberfx\Typesense\Scout\ScopedSearch;
+use Siberfx\Typesense\Support\ClientSettings;
 use Typesense\Client;
 use Typesense\Collection;
 use Typesense\Document;
@@ -68,10 +69,12 @@ class Typesense
      */
     public function scopedSearch(string $modelClass, string $key, bool $softDelete = false): ScopedSearch
     {
-        $config = Config::get('scout.typesense.client-settings');
+        $config = Config::get('scout.typesense.client-settings', []);
         $config['api_key'] = $key;
 
-        return new ScopedSearch($modelClass, new Client($config), Config::get('scout.typesense', []), $softDelete);
+        $client = new Client(ClientSettings::prepare($config, Config::get('typesense', [])));
+
+        return new ScopedSearch($modelClass, $client, Config::get('scout.typesense', []), $softDelete);
     }
 
     /**

@@ -30,6 +30,8 @@ return [
 
         'default' => [
             'api_key' => env('TYPESENSE_API_KEY'),
+            // Read the key from a file instead (see scout.php); `api_key` wins.
+            'api_key_file' => env('TYPESENSE_API_KEY_FILE'),
             'nodes' => array_values(array_filter([
                 [
                     'host'     => env('TYPESENSE_HOST'),

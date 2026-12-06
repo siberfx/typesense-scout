@@ -31,7 +31,7 @@ class TypesenseManager
     ) {
         $this->defaultConnection = $config['default'] ?? 'default';
         $this->connectionsConfig = $config['connections'] ?? [];
-        $this->factory = $factory ?? new TypesenseConnectionFactory();
+        $this->factory = $factory ?? new TypesenseConnectionFactory($config);
     }
 
     public static function fromConfig(
