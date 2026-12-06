@@ -6,6 +6,86 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-06
+
+Security and stability release. Upgrade notes: see **Changed** — filter values are now
+escaped when your `config/scout.php` has no `escape_filter_values` key, and scoped keys
+can no longer be signed with the client's own key.
+
+### Security
+- `where()` / `whereIn()` / `whereNotIn()` values are escaped unless
+  `scout.typesense.escape_filter_values` is explicitly `false`. Before, the engine fell back
+  to **no escaping** when the key was missing, which is the case for every app using
+  Laravel Scout's own published `config/scout.php`. Request input such as
+  `a || tenant_id:=8` could then rewrite `filter_by`.
+- `generateScopedSearchKey()` and `browserCredentials()` (Scout facade, `HasScopedApiKey`
+  and standalone connections) refuse the client's own API key as the parent key and throw
+  an `InvalidArgumentException`. A scoped key inherits every permission of its parent, so
+  one signed with the admin key grants admin access once it reaches a browser. Only a
+  SHA-256 hash of the client key is kept for the comparison.
+- `api_key_file` (`TYPESENSE_API_KEY_FILE`) reads the API key from a file, for example a
+  Docker or Kubernetes secret, when the client is built. `php artisan config:cache` then
+  stores only the path, not the key. `api_key` wins when both are set. Available on the
+  Scout client settings and on every standalone connection.
+- `Typesense` and `TypesenseConnection` refuse to be serialized (into a cache, queued job or
+  session), and `var_dump()` / `dd()` show only the class names of the objects they hold,
+  so the client's API key does not leak.
+
+### Added
+- HTTP 429 handling: a rate-limited request is retried after the server's `Retry-After`
+  (header, or `retry_after` in the body), up to `typesense.rate_limit.max_retries` (2)
+  times. If the server asks for longer than `max_wait_seconds` (5), the error is raised at
+  once instead of blocking the worker. Turn it off with `TYPESENSE_RETRY_RATE_LIMITED=false`.
+- Request logging to a dedicated channel (`typesense.logging`, `TYPESENSE_LOG_ENABLED`,
+  `TYPESENSE_LOG_CHANNEL`): method, path, status, duration and retries per request. Failed
+  requests log as `warning` (4xx) or `error` (5xx / network). Headers (which carry the key),
+  query strings and bodies are never logged.
+- `php artisan typesense:check [--connection=name]` checks the configuration, `/health`, that
+  the server accepts the key, timeouts, filter escaping and where the key comes from. It
+  exits with 1 when a check fails, for deploy pipelines and monitors.
+- `typesense.collection_cache_ttl` (`TYPESENSE_COLLECTION_CACHE_TTL`) makes long-running
+  workers look collections up again after the given number of seconds.
+  `Typesense::forgetAllCollections()` clears the cache by hand.
+- `multiSearchStrict()` on the `Typesense` facade and on standalone connections throws the
+  matching exception (e.g. `ObjectNotFound`, message "Search #1 failed: ...") when any search
+  in the batch failed, instead of returning its error entry among the results.
+- `TypesenseDirect::searchResult()` returns a read-only `SearchResult` with `found`, `outOf`,
+  `page`, `searchTimeMs`, `documents()`, `ids()`, `facet($field)` and `isEmpty()`. Array access
+  still reads the raw response.
+- `importChunked()` takes an `onProgress` callback, called after each chunk with
+  `processed` / `imported` / `failed`, and a `skip` count to resume an interrupted import. The
+  result gains a `processed` key, and error `row` numbers stay positions in the full source.
+- Opt-in search audit log (`typesense.audit`, `TYPESENSE_AUDIT_ENABLED`,
+  `TYPESENSE_AUDIT_CHANNEL`): one entry per Scout search with the collection, `q`,
+  `query_by`, `filter_by`, page, result count, user id and duration.
+- `request_timeout_seconds` (`TYPESENSE_REQUEST_TIMEOUT_SECONDS`, default 60) limits a whole
+  request.
+- README: production checklist, and a pointer to the official Typesense OpenAPI spec for
+  contract testing.
+- Laravel Pint (`pint.json`, Laravel preset), `composer lint`, `composer lint:fix`,
+  `composer check`, and a CI lint job.
+
+### Changed
+- Timeouts are applied. `typesense-php` never reads `connection_timeout_seconds`, and the
+  Guzzle client it discovers has no timeout, so a hung node could block a PHP worker
+  forever. Every client the package builds now uses `connection_timeout_seconds` (default 2)
+  as the connect timeout and `request_timeout_seconds` (default 60) for the whole request.
+  An HTTP client you pass as `client` in the settings is used as-is.
+- Client settings are validated when the client is built, not at boot. A missing key,
+  invalid node host/port/protocol or non-positive timeout throws
+  `Typesense\Exceptions\ConfigError` with a message that names the setting.
+- Guzzle 7.8+ and 8 are supported. `guzzlehttp/guzzle` (`^7.8|^8.0`) is required directly,
+  and `php-http/guzzle7-adapter` is no longer required (Guzzle is PSR-18 itself).
+- `illuminate/console` is now a direct requirement (for `typesense:check`).
+- A missing `laravel/ai` explains how to fix it (`composer require laravel/ai`, precomputed
+  vectors, or the `typesense` driver).
+- The code base follows the Pint Laravel preset.
+
+### Fixed
+- The engine reads `scout.soft_delete` through the `Config` facade instead of the global
+  `config()` helper. Soft-delete filtering of a mixed batch (trashed and active models) is
+  now covered by tests.
+
 ## [1.12.0] - 2026-11-26
 
 ### Added
@@ -440,7 +520,8 @@ server-side bug fix releases with no API changes.
   `^11.0|^12.0|^13.0` to `^12.0|^13.0`, and the previously invalid
   `laravel/scout` constraint (`^10.0|^11.0|^12.0|^13.0`) was corrected to `^11.0`.
 
-[Unreleased]: https://github.com/siberfx/typesense-scout/compare/1.12.0...HEAD
+[Unreleased]: https://github.com/siberfx/typesense-scout/compare/1.13.0...HEAD
+[1.13.0]: https://github.com/siberfx/typesense-scout/compare/1.12.0...1.13.0
 [1.12.0]: https://github.com/siberfx/typesense-scout/compare/1.11.0...1.12.0
 [1.11.0]: https://github.com/siberfx/typesense-scout/compare/1.10.11...1.11.0
 [1.9.0]: https://github.com/siberfx/typesense-scout/compare/1.8.0...1.9.0
