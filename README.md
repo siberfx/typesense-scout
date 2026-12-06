@@ -5,11 +5,17 @@
 [![Tests](https://github.com/siberfx/typesense-scout/actions/workflows/pull-request.yml/badge.svg?event=push)](https://github.com/siberfx/typesense-scout/actions/workflows/pull-request.yml?query=branch%3Amain)
 [![PHP Version](https://img.shields.io/badge/php-8.3%20%7C%208.4%20%7C%208.5-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/supported-versions.php)
 [![Laravel](https://img.shields.io/badge/laravel-12.69%2B%20%7C%2013.30%2B-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com/docs/13.x/releases)
+[![Guzzle](https://img.shields.io/badge/guzzle-7.8%2B%20%7C%208.x-4A90D9?style=flat-square)](https://docs.guzzlephp.org/)
+[![Typesense](https://img.shields.io/badge/typesense-v30-D02A6A?style=flat-square)](https://typesense.org/docs/30.0/api/)
+[![PHPStan](https://img.shields.io/badge/PHPStan-level%205-2A5EA7?style=flat-square)](phpstan.neon)
+[![Code Style](https://img.shields.io/badge/code%20style-pint-F05340?style=flat-square)](pint.json)
 [![License](https://img.shields.io/packagist/l/siberfx/typesense-scout.svg?style=flat-square)](LICENSE)
 
 This package makes it easy to add full text search support to your models with Laravel 12 and 13 on PHP 8.3, 8.4 and 8.5.
 On top of the Scout driver it ships Typesense-specific extras — vector / hybrid / semantic search, scoped search keys,
 admin API wrappers — and a standalone `TypesenseDirect` client for talking to Typesense without Scout.
+Every request goes through a hardened HTTP client: real timeouts, HTTP 429 retries, optional logging, and an
+API key that can come from a secrets file (see the [Production checklist](#production-checklist)).
 
 ## Requirements
 
@@ -19,6 +25,7 @@ admin API wrappers — and a standalone `TypesenseDirect` client for talking to 
 | Laravel (`illuminate/*`)  | 12.69+ or 13.30+                       |
 | Laravel Scout             | 11.9+                                  |
 | `typesense/typesense-php` | 6.x                                    |
+| Guzzle (`guzzlehttp/guzzle`) | 7.8+ or 8.x                         |
 | Typesense server          | 30.x                                   |
 
 > [!NOTE]
@@ -41,10 +48,8 @@ admin API wrappers — and a standalone `TypesenseDirect` client for talking to 
 
 
 ## Installation
-The Typesense PHP SDK uses httplug to interface with various PHP HTTP libraries through a single API.
-
-The package requires the Guzzle 7 HTTP adapter (`php-http/guzzle7-adapter`), which Laravel 12 and 13
-already ship Guzzle for, so Composer installs it with the driver. Install the driver:
+The package sends requests with Guzzle 7.8+ or 8 (both are PSR-18 clients, so no httplug adapter is
+needed). Laravel 12 and 13 already ship Guzzle. Install the driver:
 
 ```bash
 composer require siberfx/typesense-scout
@@ -100,15 +105,32 @@ In your `config/scout.php` add:
         'protocol' => 'http',
     ],
     'connection_timeout_seconds'   => 2,
-    'healthcheck_interval_seconds' => 30,    
+    'request_timeout_seconds'      => 60,   // whole request; raise for large imports
+    'healthcheck_interval_seconds' => 30,
     'num_retries'                  => 3,
     'retry_interval_seconds'       => 1,
+    // Or read the key from a secrets file; `api_key` wins when both are set.
+    // 'api_key_file' => env('TYPESENSE_API_KEY_FILE'),
     ],
 
     // Quote where()/whereIn() values so request input cannot change the filter.
+    // On by default; set false only to pass raw filter syntax to where().
     'escape_filter_values' => true,
   ],
 ```
+
+The settings are validated when the client is built: a missing key, an invalid node (host, port,
+protocol) or a non-positive timeout raises a `Typesense\Exceptions\ConfigError` that names the setting.
+Check the whole setup, including whether the server accepts the key, with:
+
+```bash
+php artisan typesense:check            # exits with 1 when a check fails
+php artisan typesense:check --connection=analytics
+```
+
+Rate limiting, request logging, the search audit log and the collection cache TTL live in
+`config/typesense.php` (`php artisan vendor:publish --tag=typesense-config`); see the
+[Production checklist](#production-checklist).
 
 ## Usage
 
@@ -224,6 +246,16 @@ $searchRequests = [
 Todo::search('')->searchMulti($searchRequests)->paginateRaw();
 ```
 
+A multi-search answers HTTP 200 even when some of its searches fail; the failed ones come back as
+`['code' => 404, 'error' => '...']` entries. `multiSearchStrict()` throws instead (for example
+`ObjectNotFound` with "Search #1 failed: ..."), so partial results are never mistaken for complete ones:
+
+```php
+use Siberfx\Typesense\TypesenseFacade as Typesense;
+
+Typesense::multiSearchStrict(['searches' => $searchRequests]);
+```
+
 ### Typesense v30 Search Parameters
 Synonym sets, curation tags and the other server v30 options can be set per search:
 ```php
@@ -284,6 +316,10 @@ $scopedKey = Todo::generateScopedSearchKey('parent-search-only-key', [
 // Use a (pre-)generated scoped key for subsequent searches.
 Todo::setScopedApiKey($scopedKey)->search('todo')->get();
 ```
+
+> [!IMPORTANT]
+> A scoped key inherits every permission of its parent key, so the parent must allow only
+> `documents:search`. Passing the client's own (admin) key throws an `InvalidArgumentException`.
 
 The scoped key applies only to the search it starts. Later searches in the same
 process, such as the next tenant's request in a queue worker or Octane, keep using
@@ -649,6 +685,7 @@ return [
         // Inherits scout.typesense.client-settings for anything left null.
         'default' => [
             'api_key'      => env('TYPESENSE_API_KEY'),
+            'api_key_file' => env('TYPESENSE_API_KEY_FILE'), // read at build time
             'nodes'        => [ /* host/port/protocol … */ ],
             'nearest_node' => null,
             // Where browsers reach this cluster (see browserCredentials()).
@@ -659,7 +696,8 @@ return [
                 'path'     => env('TYPESENSE_PUBLIC_PATH', ''),
                 'protocol' => env('TYPESENSE_PUBLIC_PROTOCOL'),
             ],
-            // timeouts/retries default to null -> inherit scout settings
+            // timeouts/retries default to null -> inherit scout settings;
+            // with no value at all, connect 2s / request 60s apply
         ],
 
         // A second, fully-specified cluster.
@@ -778,6 +816,13 @@ $result = $docs->importChunked($generator, 'upsert', chunkSize: 500);
 //  'errors' => [['row' => 912, 'code' => 400, 'error' => 'Field `year` must be an int32.']]]
 // `row` is the document's position in the source. Up to 100 errors are listed.
 
+// Track progress, and resume an interrupted import where it stopped.
+$result = $docs->importChunked($generator, 'upsert', chunkSize: 500,
+    onProgress: fn (array $p) => cache()->put('reindex:books', $p['processed']),
+);
+// ['processed' => 48211, 'imported' => 48210, 'failed' => 1, 'errors' => [...]]
+$docs->importChunked($generator, 'upsert', chunkSize: 500, skip: cache('reindex:books', 0));
+
 // Update many by filter (partial update); returns the number updated
 $docs->updateByFilter(['in_stock' => false], 'year:<1950');
 
@@ -802,6 +847,14 @@ $hits = TypesenseDirect::search('books', [
 echo $hits['found'];                 // hit count
 $hits['hits'][0]['document'];        // the matched document
 
+// The same search as a typed result; array access still reads the raw response.
+$result = TypesenseDirect::searchResult('books', ['q' => 'dune', 'query_by' => 'title', 'facet_by' => 'genre']);
+$result->found;                      // int
+$result->documents();                // matched documents (first hit per group for group_by)
+$result->ids();                      // ['7', '9']
+$result->facet('genre');             // ['sf' => 4, 'classic' => 2]
+$result['search_time_ms'];           // raw access
+
 // Federated multi-search — pass the list of searches; the second arg holds
 // parameters common to all of them. Results come back under $res['results'].
 $res = TypesenseDirect::multiSearch(
@@ -812,6 +865,10 @@ $res = TypesenseDirect::multiSearch(
     ['per_page' => 5] // common params
 );
 $res['results'][0]['hits'];
+
+// Strict variant: throws (e.g. ObjectNotFound, "Search #1 failed: ...") when any
+// search in the batch failed, instead of returning its error entry.
+$res = TypesenseDirect::multiSearchStrict([...], ['per_page' => 5]);
 
 // Union search (server v30+): one merged, ordered hit list across searches.
 // Duplicates are removed unless you pass ['remove_duplicates' => false].
@@ -850,7 +907,8 @@ return TypesenseDirect::browserCredentials($parentSearchKey, [
 ```
 
 > [!IMPORTANT]
-> The parent key must allow only `documents:search`. Never use the admin key.
+> The parent key must allow only `documents:search`. Never use the admin key: a connection
+> refuses to sign with its own key and throws an `InvalidArgumentException`.
 
 ### Admin resources
 
@@ -908,7 +966,7 @@ $client->getCollections()['books']->getSynonyms()->upsert('coat-synonyms', [
 |------|--------------------------------------------|
 | Collections | `createCollection`, `cloneCollection`, `ensureCollection`, `hasCollection`, `retrieveCollection`, `alterCollection`, `truncateCollection`, `dropCollection`, `listCollections` |
 | Documents (`documents($c)->`) | `create`, `upsert`, `update`, `updateByFilter`, `retrieve`, `delete`, `deleteByFilter`, `import`, `importChunked`, `export` |
-| Search | `search`, `multiSearch`, `unionSearch` |
+| Search | `search`, `searchResult`, `multiSearch`, `multiSearchStrict`, `unionSearch` |
 | Keys | `keys`, `generateScopedSearchKey`, `browserCredentials` |
 | Aliases | `aliases`, `aliasTarget`, `swapAlias` |
 | Admin | `presets`, `stopwords`, `stemming`, `analytics`, `analyticsV1`, `synonymSets`, `curationSets`, `conversations`, `nlSearchModels` |
@@ -1022,6 +1080,8 @@ gives you the raw `typesense-php` client for calls the wrappers do not cover.
 composer install
 composer test      # unit tests (Pest)
 composer analyse   # PHPStan static analysis of src/
+composer lint      # Pint code style check (composer lint:fix to fix)
+composer check     # lint + analyse + test
 vendor/bin/pest    # everything, including integration tests when a server is reachable
 ```
 
