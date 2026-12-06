@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.13.0] - 2026-12-06
 
-Security and stability release. Upgrade notes: see **Changed** — filter values are now
+Security and stability release. Upgrade notes: see **Security** — filter values are now
 escaped when your `config/scout.php` has no `escape_filter_values` key, and scoped keys
 can no longer be signed with the client's own key.
 
