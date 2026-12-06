@@ -15,8 +15,13 @@ trait PackageMetadataTestHelpers
 
 uses(PackageMetadataTestHelpers::class);
 
-test('a psr18 http client is a runtime requirement', function () {
-    // typesense/typesense-php needs a PSR-18 client to send any request. Without this
-    // package, apps get "Unable to find a PSR-18 client" on their first search.
-    expect($this->composer()['require'])->toHaveKey('php-http/guzzle7-adapter');
+test('guzzle 7 and 8 are runtime requirements', function () {
+    // typesense/typesense-php needs a PSR-18 client to send any request, and the package
+    // builds its HTTP client (timeouts, 429 retries, logging) on Guzzle, which is
+    // PSR-18 itself from 7.0, so no httplug adapter is needed.
+    $require = $this->composer()['require'];
+
+    expect($require)->toHaveKey('guzzlehttp/guzzle');
+    expect($require['guzzlehttp/guzzle'])->toBe('^7.8|^8.0');
+    expect($require)->not->toHaveKey('php-http/guzzle7-adapter');
 });
