@@ -3,6 +3,7 @@
 namespace Siberfx\Typesense\Standalone;
 
 use InvalidArgumentException;
+use Siberfx\Typesense\Support\ClientSettings;
 
 /**
  * Holds named standalone Typesense connections. The default connection inherits
@@ -71,9 +72,12 @@ class TypesenseManager
         $public = $settings['public'] ?? [];
         unset($settings['public']);
 
+        $apiKey = ClientSettings::resolveApiKey($settings);
+
         return $this->resolved[$name] = new TypesenseConnection(
             $this->factory->make($settings),
             $this->publicNode(is_array($public) ? $public : [], $settings),
+            is_string($apiKey) ? $apiKey : null,
         );
     }
 

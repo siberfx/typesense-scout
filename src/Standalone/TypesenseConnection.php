@@ -2,6 +2,7 @@
 
 namespace Siberfx\Typesense\Standalone;
 
+use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Aliases;
 use Typesense\Analytics;
 use Typesense\AnalyticsV1;
@@ -32,10 +33,18 @@ class TypesenseConnection
      *                          The manager fills it from the connection's `public`
      *                          settings, falling back to the first node.
      */
+    private readonly ParentKeyGuard $parentKeyGuard;
+
+    /**
+     * @param string|null $apiKey The client's own API key. When given, it is
+     *                            refused as the parent of a scoped search key.
+     */
     public function __construct(
         private readonly Client $client,
         private readonly array $publicNode = [],
+        ?string $apiKey = null,
     ) {
+        $this->parentKeyGuard = new ParentKeyGuard($apiKey);
     }
 
     /** Raw client escape hatch. */
@@ -167,8 +176,13 @@ class TypesenseConnection
         return $this->client->getKeys();
     }
 
+    /**
+     * @throws \InvalidArgumentException When $searchKey is the client's own key.
+     */
     public function generateScopedSearchKey(string $searchKey, array $parameters): string
     {
+        $this->parentKeyGuard->assertAllowed($searchKey);
+
         return $this->client->getKeys()->generateScopedSearchKey($searchKey, $parameters);
     }
 

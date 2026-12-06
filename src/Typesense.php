@@ -10,6 +10,7 @@ use Siberfx\Typesense\Classes\CollectionIndexCache;
 use Siberfx\Typesense\Classes\TypesenseDocumentIndexResponse;
 use Siberfx\Typesense\Scout\ScopedSearch;
 use Siberfx\Typesense\Support\ClientSettings;
+use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Client;
 use Typesense\Collection;
 use Typesense\Document;
@@ -36,15 +37,20 @@ class Typesense
      */
     private CollectionIndexCache $collectionCache;
 
+    private ParentKeyGuard $parentKeyGuard;
+
     /**
      * Typesense constructor.
      *
      * @param \Typesense\Client $client
+     * @param string|null       $apiKey The client's own API key. When given, it is
+     *                                  refused as the parent of a scoped search key.
      */
-    public function __construct(Client $client)
+    public function __construct(Client $client, ?string $apiKey = null)
     {
         $this->client = $client;
         $this->collectionCache = new CollectionIndexCache();
+        $this->parentKeyGuard = new ParentKeyGuard($apiKey);
     }
 
     /**
@@ -323,15 +329,19 @@ class Typesense
      * via HMAC — no API call is made. Use the result as the `api_key` for
      * search-only clients.
      *
-     * @param string $searchKey  A parent search-only API key.
+     * @param string $searchKey  A parent search-only API key. The client's own
+     *                           (admin) key is refused.
      * @param array  $parameters Embedded search parameters, e.g.
      *                           ['filter_by' => 'company_id:42', 'expires_at' => ...].
      *
      * @return string
      * @throws \JsonException
+     * @throws \InvalidArgumentException When $searchKey is the client's own key.
      */
     public function generateScopedSearchKey(string $searchKey, array $parameters): string
     {
+        $this->parentKeyGuard->assertAllowed($searchKey);
+
         return $this->client->getKeys()->generateScopedSearchKey($searchKey, $parameters);
     }
 

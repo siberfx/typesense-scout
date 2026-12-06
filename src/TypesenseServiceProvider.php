@@ -48,12 +48,12 @@ class TypesenseServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Typesense::class, static function () {
-            $client = new Client(ClientSettings::prepare(
+            $settings = ClientSettings::prepare(
                 Config::get('scout.typesense.client-settings', []),
                 Config::get('typesense', []),
-            ));
+            );
 
-            return new Typesense($client);
+            return new Typesense(new Client($settings), $settings['api_key']);
         });
 
         $this->app->alias(Typesense::class, 'typesense');
