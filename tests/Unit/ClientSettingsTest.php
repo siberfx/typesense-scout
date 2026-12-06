@@ -100,3 +100,28 @@ test('no nodes is reported', function () {
     expect(ClientSettings::problems(['api_key' => 'xyz', 'nodes' => []]))
         ->toBe(['No nodes are configured (TYPESENSE_HOST).']);
 });
+
+test('the http client applies the configured timeouts', function () {
+    $settings = ClientSettings::prepare(baseSettings([
+        'api_key' => 'xyz',
+        'connection_timeout_seconds' => 3,
+        'request_timeout_seconds' => 15,
+    ]));
+
+    $guzzle = (new \ReflectionProperty($settings['client'], 'inner'))->getValue($settings['client']);
+
+    expect($guzzle->getConfig('connect_timeout'))->toBe(3.0);
+    expect($guzzle->getConfig('timeout'))->toBe(15.0);
+});
+
+test('timeouts fall back to defaults so requests never hang', function () {
+    expect(ClientSettings::timeouts([]))->toBe([
+        ClientSettings::DEFAULT_CONNECT_TIMEOUT,
+        ClientSettings::DEFAULT_REQUEST_TIMEOUT,
+    ]);
+});
+
+test('a non-positive request timeout is reported', function () {
+    expect(ClientSettings::problems(baseSettings(['api_key' => 'xyz', 'request_timeout_seconds' => 0])))
+        ->toBe(['request_timeout_seconds must be a positive number, got [0].']);
+});

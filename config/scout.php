@@ -164,6 +164,8 @@ return [
                 'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
             ],
             'connection_timeout_seconds' => env('TYPESENSE_CONNECTION_TIMEOUT_SECONDS', 2),
+            // Upper limit for a whole request; raise it for large imports.
+            'request_timeout_seconds' => env('TYPESENSE_REQUEST_TIMEOUT_SECONDS', 60),
             'healthcheck_interval_seconds' => env('TYPESENSE_HEALTHCHECK_INTERVAL_SECONDS', 30),
             'num_retries' => env('TYPESENSE_NUM_RETRIES', 3),
             'retry_interval_seconds' => env('TYPESENSE_RETRY_INTERVAL_SECONDS', 1),

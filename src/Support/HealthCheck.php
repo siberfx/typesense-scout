@@ -49,9 +49,12 @@ final class HealthCheck
             )
             : self::result(self::PASS, 'API key source', 'api_key_file (read when the client is built, not cached).');
 
-        $results[] = empty($settings['connection_timeout_seconds'])
-            ? self::result(self::WARN, 'Timeouts', 'connection_timeout_seconds is not set; the package default applies.')
-            : self::result(self::PASS, 'Timeouts', sprintf('connection_timeout_seconds = %s', $settings['connection_timeout_seconds']));
+        [$connect, $request] = ClientSettings::timeouts($settings);
+        $results[] = self::result(
+            empty($settings['connection_timeout_seconds']) ? self::WARN : self::PASS,
+            'Timeouts',
+            sprintf('connect %ss, request %ss%s', $connect, $request, empty($settings['connection_timeout_seconds']) ? ' (connection_timeout_seconds not set; package default)' : '')
+        );
 
         if ($scoutConfig !== null) {
             $results[] = ($scoutConfig['escape_filter_values'] ?? true) === false

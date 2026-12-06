@@ -104,6 +104,7 @@ return [
             // Left null by default so an unset env genuinely inherits the value
             // from scout.typesense.client-settings; set the env var to override.
             'connection_timeout_seconds' => env('TYPESENSE_CONNECTION_TIMEOUT_SECONDS'),
+            'request_timeout_seconds' => env('TYPESENSE_REQUEST_TIMEOUT_SECONDS'),
             'healthcheck_interval_seconds' => env('TYPESENSE_HEALTHCHECK_INTERVAL_SECONDS'),
             'num_retries' => env('TYPESENSE_NUM_RETRIES'),
             'retry_interval_seconds' => env('TYPESENSE_RETRY_INTERVAL_SECONDS'),

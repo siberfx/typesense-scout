@@ -16,6 +16,12 @@ use Typesense\Exceptions\ConfigError;
  */
 final class ClientSettings
 {
+    /** Seconds to wait for a connection to a node. */
+    public const DEFAULT_CONNECT_TIMEOUT = 2.0;
+
+    /** Seconds a whole request may take (imports with embeddings can be slow). */
+    public const DEFAULT_REQUEST_TIMEOUT = 60.0;
+
     /**
      * @param  array  $settings  Connection settings, e.g. `scout.typesense.client-settings`.
      * @param  array  $options  The `typesense` config (rate limiting, logging, ...).
@@ -32,7 +38,7 @@ final class ClientSettings
 
         // An application-supplied HTTP client is used as-is.
         if (! isset($settings['client'])) {
-            $settings['client'] = self::httpClient($options);
+            $settings['client'] = self::httpClient($options, $settings);
         }
 
         return $settings;
@@ -64,7 +70,7 @@ final class ClientSettings
             array_push($problems, ...self::nodeProblems($settings['nearest_node'], 'nearest_node'));
         }
 
-        foreach (['connection_timeout_seconds' => true, 'healthcheck_interval_seconds' => false,
+        foreach (['connection_timeout_seconds' => true, 'request_timeout_seconds' => true, 'healthcheck_interval_seconds' => false,
             'num_retries' => false, 'retry_interval_seconds' => false] as $key => $mustBePositive) {
             $value = $settings[$key] ?? null;
 
@@ -111,16 +117,35 @@ final class ClientSettings
      * The HTTP client every Typesense request goes through (rate-limit retries,
      * logging).
      */
-    public static function httpClient(array $options = []): TypesenseHttpClient
+    public static function httpClient(array $options = [], array $settings = []): TypesenseHttpClient
     {
         $logging = is_array($options['logging'] ?? null) ? $options['logging'] : [];
+        [$connect, $request] = self::timeouts($settings);
 
         return new TypesenseHttpClient(
-            new GuzzleClient,
+            // typesense-php does not apply connection_timeout_seconds itself, and a
+            // discovered Guzzle client has no timeout at all, so set both here.
+            new GuzzleClient(['connect_timeout' => $connect, 'timeout' => $request]),
             is_array($options['rate_limit'] ?? null) ? $options['rate_limit'] : [],
             logger: self::logger($logging),
             logging: $logging,
         );
+    }
+
+    /**
+     * The effective timeouts in seconds: [connect, whole request].
+     *
+     * @return array{0: float, 1: float}
+     */
+    public static function timeouts(array $settings): array
+    {
+        $connect = $settings['connection_timeout_seconds'] ?? null;
+        $request = $settings['request_timeout_seconds'] ?? null;
+
+        return [
+            is_numeric($connect) && $connect > 0 ? (float) $connect : self::DEFAULT_CONNECT_TIMEOUT,
+            is_numeric($request) && $request > 0 ? (float) $request : self::DEFAULT_REQUEST_TIMEOUT,
+        ];
     }
 
     /**
