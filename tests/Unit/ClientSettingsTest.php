@@ -62,3 +62,40 @@ test('the standalone factory builds a client from api_key_file alone', function 
 
     unlink($file);
 });
+
+test('valid settings have no problems', function () {
+    expect(ClientSettings::problems(baseSettings([
+        'api_key' => 'xyz',
+        'connection_timeout_seconds' => '2',
+        'num_retries' => 0,
+        'retry_interval_seconds' => 0.5,
+    ])))->toBe([]);
+});
+
+test('a missing api key is reported with the env names', function () {
+    ClientSettings::prepare(baseSettings());
+})->throws(\Typesense\Exceptions\ConfigError::class, 'TYPESENSE_API_KEY_FILE');
+
+test('invalid nodes and timeouts are each reported', function () {
+    $problems = ClientSettings::problems([
+        'api_key' => 'xyz',
+        'nodes' => [['host' => '', 'port' => '99999', 'protocol' => 'ftp']],
+        'nearest_node' => ['host' => 'near', 'port' => 'abc', 'protocol' => 'https'],
+        'connection_timeout_seconds' => 0,
+        'num_retries' => -1,
+    ]);
+
+    expect($problems)->toBe([
+        'nodes.0.host is empty.',
+        'nodes.0.port must be between 1 and 65535, got [99999].',
+        'nodes.0.protocol must be http or https, got [ftp].',
+        'nearest_node.port must be between 1 and 65535, got [abc].',
+        'connection_timeout_seconds must be a positive number, got [0].',
+        'num_retries must be a non-negative number, got [-1].',
+    ]);
+});
+
+test('no nodes is reported', function () {
+    expect(ClientSettings::problems(['api_key' => 'xyz', 'nodes' => []]))
+        ->toBe(['No nodes are configured (TYPESENSE_HOST).']);
+});

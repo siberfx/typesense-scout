@@ -7,6 +7,7 @@ use Illuminate\Container\Container;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Siberfx\Typesense\Http\TypesenseHttpClient;
+use Typesense\Exceptions\ConfigError;
 
 /**
  * Turns the package's connection config into the settings array the
@@ -24,12 +25,86 @@ final class ClientSettings
         $settings['api_key'] = self::resolveApiKey($settings);
         unset($settings['api_key_file']);
 
+        $problems = self::problems($settings);
+        if ($problems !== []) {
+            throw new ConfigError('Invalid Typesense configuration: ' . implode(' ', $problems));
+        }
+
         // An application-supplied HTTP client is used as-is.
         if (! isset($settings['client'])) {
             $settings['client'] = self::httpClient($options);
         }
 
         return $settings;
+    }
+
+    /**
+     * Describe what is wrong with resolved client settings (empty when valid).
+     *
+     * @return list<string>
+     */
+    public static function problems(array $settings): array
+    {
+        $problems = [];
+
+        if (! is_string($settings['api_key'] ?? null) || $settings['api_key'] === '') {
+            $problems[] = 'No API key: set api_key (TYPESENSE_API_KEY) or api_key_file (TYPESENSE_API_KEY_FILE).';
+        }
+
+        $nodes = $settings['nodes'] ?? null;
+        if (! is_array($nodes) || $nodes === []) {
+            $problems[] = 'No nodes are configured (TYPESENSE_HOST).';
+        } else {
+            foreach (array_values($nodes) as $index => $node) {
+                array_push($problems, ...self::nodeProblems($node, "nodes.{$index}"));
+            }
+        }
+
+        if (! empty($settings['nearest_node'])) {
+            array_push($problems, ...self::nodeProblems($settings['nearest_node'], 'nearest_node'));
+        }
+
+        foreach (['connection_timeout_seconds' => true, 'healthcheck_interval_seconds' => false,
+                  'num_retries' => false, 'retry_interval_seconds' => false] as $key => $mustBePositive) {
+            $value = $settings[$key] ?? null;
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if (! is_numeric($value) || ($mustBePositive ? $value <= 0 : $value < 0)) {
+                $problems[] = sprintf('%s must be a %s number, got [%s].', $key, $mustBePositive ? 'positive' : 'non-negative', is_scalar($value) ? $value : get_debug_type($value));
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function nodeProblems(mixed $node, string $path): array
+    {
+        if (! is_array($node)) {
+            return ["{$path} must be an array with host, port and protocol."];
+        }
+
+        $problems = [];
+
+        if (! is_string($node['host'] ?? null) || trim($node['host']) === '') {
+            $problems[] = "{$path}.host is empty.";
+        }
+
+        $port = $node['port'] ?? null;
+        if (filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false) {
+            $problems[] = sprintf('%s.port must be between 1 and 65535, got [%s].', $path, is_scalar($port) ? $port : get_debug_type($port));
+        }
+
+        if (! in_array($node['protocol'] ?? null, ['http', 'https'], true)) {
+            $problems[] = sprintf('%s.protocol must be http or https, got [%s].', $path, is_scalar($node['protocol'] ?? null) ? $node['protocol'] : get_debug_type($node['protocol'] ?? null));
+        }
+
+        return $problems;
     }
 
     /**

@@ -91,9 +91,10 @@ test('an exhausted 429 surfaces as a typesense client error', function () {
 })->throws(TypesenseClientError::class, 'Rate limit exceeded.');
 
 test('client settings attach the retrying http client unless one is given', function () {
-    $settings = ClientSettings::prepare(['api_key' => 'xyz', 'nodes' => []]);
+    $node = [['host' => 'localhost', 'port' => '8108', 'protocol' => 'http']];
+    $settings = ClientSettings::prepare(['api_key' => 'xyz', 'nodes' => $node]);
     expect($settings['client'])->toBeInstanceOf(TypesenseHttpClient::class);
 
     $own = new FakeHttpClient([]);
-    expect(ClientSettings::prepare(['api_key' => 'xyz', 'client' => $own])['client'])->toBe($own);
+    expect(ClientSettings::prepare(['api_key' => 'xyz', 'nodes' => $node, 'client' => $own])['client'])->toBe($own);
 });
