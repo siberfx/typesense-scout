@@ -3,7 +3,9 @@
 namespace Siberfx\Typesense\Support;
 
 use GuzzleHttp\Client as GuzzleClient;
+use Illuminate\Container\Container;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use Siberfx\Typesense\Http\TypesenseHttpClient;
 
 /**
@@ -31,14 +33,43 @@ final class ClientSettings
     }
 
     /**
-     * The HTTP client every Typesense request goes through (rate-limit retries).
+     * The HTTP client every Typesense request goes through (rate-limit retries,
+     * logging).
      */
     public static function httpClient(array $options = []): TypesenseHttpClient
     {
+        $logging = is_array($options['logging'] ?? null) ? $options['logging'] : [];
+
         return new TypesenseHttpClient(
             new GuzzleClient(),
             is_array($options['rate_limit'] ?? null) ? $options['rate_limit'] : [],
+            logger: self::logger($logging),
+            logging: $logging,
         );
+    }
+
+    /**
+     * The log channel for Typesense requests, when logging is enabled and the
+     * application has a log manager.
+     */
+    public static function logger(array $logging): ?LoggerInterface
+    {
+        if (filter_var($logging['enabled'] ?? false, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) !== true) {
+            return null;
+        }
+
+        $container = Container::getInstance();
+
+        if (! $container->bound('log')) {
+            return null;
+        }
+
+        $log = $container->make('log');
+        $channel = $logging['channel'] ?? null;
+
+        $logger = is_string($channel) && $channel !== '' && method_exists($log, 'channel') ? $log->channel($channel) : $log;
+
+        return $logger instanceof LoggerInterface ? $logger : null;
     }
 
     /**

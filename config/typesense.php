@@ -44,6 +44,25 @@ return [
         'max_wait_seconds' => env('TYPESENSE_RATE_LIMIT_MAX_WAIT_SECONDS', 5),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Request Logging
+    |--------------------------------------------------------------------------
+    |
+    | Logs each Typesense HTTP request (method, path, status, duration, retries)
+    | to its own channel. API keys, query strings and bodies are never logged.
+    | Failed requests log as warning (4xx) or error (5xx / network errors).
+    |
+    */
+
+    'logging' => [
+        'enabled'      => env('TYPESENSE_LOG_ENABLED', false),
+        'channel'      => env('TYPESENSE_LOG_CHANNEL'),
+        'level'        => env('TYPESENSE_LOG_LEVEL', 'debug'),
+        'log_requests' => env('TYPESENSE_LOG_REQUESTS', true),
+        'log_errors'   => env('TYPESENSE_LOG_ERRORS', true),
+    ],
+
     'connections' => [
 
         'default' => [
