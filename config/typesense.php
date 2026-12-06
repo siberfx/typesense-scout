@@ -26,6 +26,24 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Rate Limiting (HTTP 429)
+    |--------------------------------------------------------------------------
+    |
+    | Requests rejected with HTTP 429 are retried after the wait the server asks
+    | for (Retry-After). If it asks for more than max_wait_seconds, the error is
+    | raised at once instead of blocking the worker. Applies to the Scout client,
+    | scoped searches and every standalone connection.
+    |
+    */
+
+    'rate_limit' => [
+        'retry'            => env('TYPESENSE_RETRY_RATE_LIMITED', true),
+        'max_retries'      => env('TYPESENSE_RATE_LIMIT_MAX_RETRIES', 2),
+        'max_wait_seconds' => env('TYPESENSE_RATE_LIMIT_MAX_WAIT_SECONDS', 5),
+    ],
+
     'connections' => [
 
         'default' => [
