@@ -87,35 +87,54 @@ class DocumentActions
      * Import documents in chunks, so a generator or lazy collection never has
      * to sit in memory at once. Failed rows do not stop the import.
      *
+     * Each finished chunk is reported to $onProgress. If the import stops part
+     * way (a network error, a killed worker), call it again with
+     * `skip: $lastProgress['processed']` to continue where it left off.
+     *
+     * `row` in an error is the document's position in $documents. At most
+     * IMPORT_ERROR_LIMIT errors are listed; `failed` counts them all.
+     *
      * @param  iterable  $documents  Associative documents, e.g. a generator.
      * @param  string  $action  create|upsert|update|emplace
      * @param  int  $chunkSize  Documents per import request.
-     * @return array{imported: int, failed: int, errors: list<array{row: int, code: int|null, error: string}>}
-     *                                                                                                         `row` is the document's position in $documents. At most
-     *                                                                                                         IMPORT_ERROR_LIMIT errors are listed; `failed` counts them all.
+     * @param  (callable(array{processed: int, imported: int, failed: int}): void)|null  $onProgress
+     * @param  int  $skip  Documents at the start of $documents to pass over (already imported).
+     * @return array{processed: int, imported: int, failed: int, errors: list<array{row: int, code: int|null, error: string}>}
      */
-    public function importChunked(iterable $documents, string $action = 'upsert', int $chunkSize = 100): array
-    {
+    public function importChunked(
+        iterable $documents,
+        string $action = 'upsert',
+        int $chunkSize = 100,
+        ?callable $onProgress = null,
+        int $skip = 0,
+    ): array {
         if ($chunkSize < 1) {
             throw new InvalidArgumentException('The chunk size must be at least 1.');
         }
 
-        $totals = ['imported' => 0, 'failed' => 0, 'errors' => []];
+        if ($skip < 0) {
+            throw new InvalidArgumentException('The number of documents to skip cannot be negative.');
+        }
+
+        $totals = ['processed' => $skip, 'imported' => 0, 'failed' => 0, 'errors' => []];
         $chunk = [];
-        $offset = 0;
+        $position = 0;
 
         foreach ($documents as $document) {
+            if ($position++ < $skip) {
+                continue;
+            }
+
             $chunk[] = $document;
 
             if (count($chunk) === $chunkSize) {
-                $totals = $this->importChunk($chunk, $action, $offset, $totals);
-                $offset += $chunkSize;
+                $totals = $this->importChunk($chunk, $action, $totals, $onProgress);
                 $chunk = [];
             }
         }
 
         if ($chunk !== []) {
-            $totals = $this->importChunk($chunk, $action, $offset, $totals);
+            $totals = $this->importChunk($chunk, $action, $totals, $onProgress);
         }
 
         return $totals;
@@ -126,7 +145,7 @@ class DocumentActions
         return $this->documents()->export($params);
     }
 
-    private function importChunk(array $chunk, string $action, int $offset, array $totals): array
+    private function importChunk(array $chunk, string $action, array $totals, ?callable $onProgress): array
     {
         foreach ($this->import($chunk, $action) as $index => $row) {
             if (($row['success'] ?? false) === true) {
@@ -139,11 +158,17 @@ class DocumentActions
 
             if (count($totals['errors']) < self::IMPORT_ERROR_LIMIT) {
                 $totals['errors'][] = [
-                    'row' => $offset + $index,
+                    'row' => $totals['processed'] + $index,
                     'code' => isset($row['code']) ? (int) $row['code'] : null,
                     'error' => (string) ($row['error'] ?? 'Unknown import error.'),
                 ];
             }
+        }
+
+        $totals['processed'] += count($chunk);
+
+        if ($onProgress !== null) {
+            $onProgress(['processed' => $totals['processed'], 'imported' => $totals['imported'], 'failed' => $totals['failed']]);
         }
 
         return $totals;

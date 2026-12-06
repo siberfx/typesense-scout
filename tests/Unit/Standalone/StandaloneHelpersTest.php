@@ -192,7 +192,7 @@ test('importChunked imports a generator in chunks and totals the results', funct
 
     $result = $actions->importChunked($generator, 'create', 2);
 
-    expect($result)->toBe(['imported' => 5, 'failed' => 0, 'errors' => []]);
+    expect($result)->toBe(['processed' => 5, 'imported' => 5, 'failed' => 0, 'errors' => []]);
     expect($batches)->toBe([
         [2, ['action' => 'create']],
         [2, ['action' => 'create']],
@@ -228,8 +228,55 @@ test('importChunked sends nothing for no documents', function () {
     $documents = $this->importingDocuments(fn (array $doc) => ['success' => true], $batches);
     $actions = new DocumentActions($this->clientWith($documents), 'books');
 
-    expect($actions->importChunked([]))->toBe(['imported' => 0, 'failed' => 0, 'errors' => []]);
+    expect($actions->importChunked([]))->toBe(['processed' => 0, 'imported' => 0, 'failed' => 0, 'errors' => []]);
     expect($batches)->toBe([]);
+});
+
+test('importChunked reports progress after each chunk', function () {
+    $documents = $this->importingDocuments(fn (array $doc) => ['success' => $doc['id'] !== '3']);
+    $actions = new DocumentActions($this->clientWith($documents), 'books');
+    $progress = [];
+
+    $actions->importChunked(
+        array_map(fn ($i) => ['id' => (string) $i], range(1, 5)),
+        chunkSize: 2,
+        onProgress: function (array $state) use (&$progress) {
+            $progress[] = $state;
+        },
+    );
+
+    expect($progress)->toBe([
+        ['processed' => 2, 'imported' => 2, 'failed' => 0],
+        ['processed' => 4, 'imported' => 3, 'failed' => 1],
+        ['processed' => 5, 'imported' => 4, 'failed' => 1],
+    ]);
+});
+
+test('importChunked resumes after skipped documents and keeps row positions', function () {
+    $batches = [];
+    $sent = [];
+    $documents = $this->importingDocuments(function (array $doc) use (&$sent) {
+        $sent[] = $doc['id'];
+
+        return $doc['id'] === '5'
+            ? ['success' => false, 'code' => 400, 'error' => 'bad']
+            : ['success' => true];
+    }, $batches);
+    $actions = new DocumentActions($this->clientWith($documents), 'books');
+
+    $result = $actions->importChunked(array_map(fn ($i) => ['id' => (string) $i], range(1, 6)), chunkSize: 2, skip: 3);
+
+    expect($sent)->toBe(['4', '5', '6']);
+    expect($result['processed'])->toBe(6);
+    expect($result['imported'])->toBe(2);
+    expect($result['errors'])->toBe([['row' => 4, 'code' => 400, 'error' => 'bad']]);
+});
+
+test('importChunked rejects a negative skip', function () {
+    $actions = new DocumentActions($this->realClient(), 'books');
+
+    expect(fn () => $actions->importChunked([['id' => '1']], skip: -1))
+        ->toThrow(\InvalidArgumentException::class);
 });
 
 test('importChunked rejects a chunk size below one', function () {
