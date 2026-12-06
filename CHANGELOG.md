@@ -75,7 +75,10 @@ can no longer be signed with the client's own key.
   invalid node host/port/protocol or non-positive timeout throws
   `Typesense\Exceptions\ConfigError` with a message that names the setting.
 - Guzzle 7.8+ and 8 are supported. `guzzlehttp/guzzle` (`^7.8|^8.0`) is required directly,
-  and `php-http/guzzle7-adapter` is no longer required (Guzzle is PSR-18 itself).
+  and `php-http/guzzle7-adapter` is no longer required (Guzzle is PSR-18 itself). So that a
+  `Typesense\Client` built without the package's settings still finds Guzzle as its PSR-18
+  client, `php-http/discovery` (`^1.19`) and `php-http/client-common` (`^2.7.2`) are now
+  required directly.
 - `illuminate/console` is now a direct requirement (for `typesense:check`).
 - A missing `laravel/ai` explains how to fix it (`composer require laravel/ai`, precomputed
   vectors, or the `typesense` driver).
