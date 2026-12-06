@@ -32,6 +32,7 @@ admin API wrappers — and a standalone `TypesenseDirect` client for talking to 
 - [Installation](#installation)
 - [Usage](#usage)
 - [Standalone Typesense (without Scout)](#standalone-typesense-without-scout)
+- [API reference and contract testing](#api-reference-and-contract-testing)
 - [Migrating from siberfx/laravel-typesense](#migrating-from-siberfxlaravel-typesense)
 - [Testing](#testing)
 - [Authors](#authors)
@@ -946,6 +947,21 @@ $c->curationSets()->upsert('promos', [
 // Legacy analytics surface (alongside analytics())
 $c->analyticsV1()->rules()->retrieve();
 ```
+
+## API reference and contract testing
+
+The package does not define its own HTTP API. Every wrapper method maps to one
+Typesense endpoint, so the official Typesense OpenAPI specification describes the
+requests and responses:
+
+- OpenAPI spec: [typesense/typesense-api-spec](https://github.com/typesense/typesense-api-spec)
+  (`openapi.yml`; pick the tag that matches your server version)
+- Human-readable reference: [typesense.org/docs/30.0/api](https://typesense.org/docs/30.0/api/)
+
+To contract-test your own integration, validate the arrays you send (collection
+schemas, search parameters) against the matching schema in `openapi.yml`, or
+generate a client from it to compare against. `TypesenseDirect::connection()->client()`
+gives you the raw `typesense-php` client for calls the wrappers do not cover.
 
 ## Migrating from siberfx/laravel-typesense
 - Replace `siberfx/laravel-typesense` in your composer.json requirements with `siberfx/typesense-scout`
