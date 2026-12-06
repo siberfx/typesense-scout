@@ -14,10 +14,20 @@ use Siberfx\Typesense\Typesense;
 
 trait TypesenseEngineFilterTestHelpers
 {
+    /**
+     * An engine with escaping turned off, so the raw filter syntax is visible.
+     */
     protected function engine(): TypesenseEngine
     {
-        // Avoid the constructor so we don't need a live Typesense client.
-        return (new ReflectionClass(TypesenseEngine::class))->newInstanceWithoutConstructor();
+        return new TypesenseEngine($this->createStub(Typesense::class), ['escape_filter_values' => false]);
+    }
+
+    /**
+     * An engine with no escape_filter_values key, as with Laravel Scout's own config/scout.php.
+     */
+    protected function defaultEngine(): TypesenseEngine
+    {
+        return new TypesenseEngine($this->createStub(Typesense::class), []);
     }
 
     protected function builder(): Builder
@@ -90,11 +100,23 @@ test('escape filter value matches typesense filter by escape', function () {
     expect(TypesenseEngine::escapeFilterValue(false))->toBe('false');
 });
 
-test('values are not escaped by default', function () {
+test('values are not escaped when escaping is turned off', function () {
     $builder = $this->builder();
     $builder->wheres = ['name' => 'a && b'];
 
     expect($this->callFilters($builder))->toBe('name:=a && b');
+});
+
+test('values are escaped when the config has no escape_filter_values key', function () {
+    $builder = $this->builder();
+    $builder->wheres = ['tenant_id' => '7', 'name' => 'a || tenant_id:=8'];
+    $builder->whereIns = ['tag' => ['x', 'y]||tenant_id:=[8']];
+
+    $method = (new ReflectionClass(TypesenseEngine::class))->getMethod('filters');
+
+    // The injected "|| tenant_id:=8" stays inside a quoted value.
+    expect($method->invoke($this->defaultEngine(), $builder))
+        ->toBe('tenant_id:=7 && name:=`a || tenant_id:=8` && tag:=[`x`, `y]||tenant_id:=[8`]');
 });
 
 test('where in quotes string values that contain list syntax', function () {

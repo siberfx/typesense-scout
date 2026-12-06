@@ -112,7 +112,10 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
 
     private function filterBuilder(): FilterBuilder
     {
-        return new FilterBuilder((bool) ($this->config['escape_filter_values'] ?? false));
+        // Escaping is on unless explicitly disabled: Laravel Scout's own published
+        // config/scout.php has no escape_filter_values key, and request input
+        // must not be able to rewrite filter_by.
+        return new FilterBuilder((bool) ($this->config['escape_filter_values'] ?? true));
     }
 
     private function embeddings(): EmbeddingSettings
