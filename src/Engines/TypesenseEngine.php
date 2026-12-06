@@ -413,7 +413,10 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
         $embeddingsClass = 'Laravel\\Ai\\Embeddings';
 
         if (! class_exists($embeddingsClass)) {
-            throw new ScoutException('Semantic search requires the Laravel AI SDK. Please install the [laravel/ai] package.');
+            throw new ScoutException(
+                'Generating embeddings with the [laravel-ai] driver requires the Laravel AI SDK: run `composer require laravel/ai`. '
+                .'Alternatively return precomputed vectors from toSearchableEmbedding() or use the [typesense] driver.'
+            );
         }
 
         $response = $embeddingsClass::for(array_values($inputs))

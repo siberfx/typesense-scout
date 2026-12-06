@@ -252,3 +252,25 @@ class SemanticModel extends Model
         return $this->precomputed ?? $this->name;
     }
 }
+
+test('generating embeddings without laravel/ai explains how to fix it', function () {
+    $typesense = $this->createStub(Typesense::class);
+    $typesense->method('withCollection')->willReturnCallback(fn ($model, $operation) => $operation($this->createStub(Collection::class)));
+
+    // A real engine, so generateEmbeddings() is not faked.
+    $engine = new TypesenseEngine($typesense, ['model-settings' => [SemanticModel::class => ['embedding' => self::GENERATED]]]);
+
+    expect(fn () => $engine->update(new EloquentCollection([SemanticModel::fake(1, 'abcd')])))
+        ->toThrow(ScoutException::class, 'composer require laravel/ai');
+})->skip(fn () => class_exists('Laravel\Ai\Embeddings'), 'laravel/ai is installed');
+
+test('precomputed vectors index without laravel/ai', function () {
+    $typesense = $this->createMock(Typesense::class);
+    $typesense->method('withCollection')->willReturnCallback(fn ($model, $operation) => $operation($this->createStub(Collection::class)));
+    $typesense->expects($this->once())->method('importDocuments')
+        ->with($this->anything(), [['id' => 1, 'name' => 'abcd', 'embedding' => [0.1, 0.2]]]);
+
+    $engine = new TypesenseEngine($typesense, ['model-settings' => [SemanticModel::class => ['embedding' => self::GENERATED]]]);
+
+    $engine->update(new EloquentCollection([SemanticModel::fake(1, 'abcd', [0.1, 0.2])]));
+});
