@@ -2,6 +2,7 @@
 
 namespace Siberfx\Typesense\Standalone;
 
+use Siberfx\Typesense\Concerns\HidesClientSecrets;
 use Siberfx\Typesense\Support\ParentKeyGuard;
 use Typesense\Aliases;
 use Typesense\Analytics;
@@ -27,6 +28,8 @@ use Typesense\SynonymSets;
  */
 class TypesenseConnection
 {
+    use HidesClientSecrets;
+
     /**
      * @param  array  $publicNode  Where browsers reach this cluster with a scoped key:
      *                             ['host' => ..., 'port' => ..., 'protocol' => ..., 'path' => ...].

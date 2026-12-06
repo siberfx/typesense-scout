@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
 use Siberfx\Typesense\Classes\CollectionIndexCache;
 use Siberfx\Typesense\Classes\TypesenseDocumentIndexResponse;
+use Siberfx\Typesense\Concerns\HidesClientSecrets;
 use Siberfx\Typesense\Scout\ScopedSearch;
 use Siberfx\Typesense\Support\ClientSettings;
 use Siberfx\Typesense\Support\ParentKeyGuard;
@@ -28,6 +29,8 @@ use Typesense\Exceptions\TypesenseClientError;
  */
 class Typesense
 {
+    use HidesClientSecrets;
+
     private Client $client;
 
     /**
