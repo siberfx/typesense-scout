@@ -17,6 +17,7 @@ use Siberfx\Typesense\Engines\Filters\FilterBuilder;
 use Siberfx\Typesense\Engines\Semantic\EmbeddingSettings;
 use Siberfx\Typesense\Engines\Semantic\SemanticQueryBuilder;
 use Siberfx\Typesense\Support\MultiSearchErrors;
+use Siberfx\Typesense\Support\SearchAuditor;
 use Siberfx\Typesense\Typesense;
 use Typesense\Exceptions\ObjectNotFound;
 use Typesense\Exceptions\TypesenseClientError;
@@ -43,14 +44,20 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
     private array $config = [];
 
     /**
+     * Records each search when `typesense.audit.enabled` is on.
+     */
+    private ?SearchAuditor $auditor = null;
+
+    /**
      * TypesenseEngine constructor.
      *
      * @param  array  $config  The `scout.typesense` configuration.
      */
-    public function __construct(Typesense $typesense, array $config = [])
+    public function __construct(Typesense $typesense, array $config = [], ?SearchAuditor $auditor = null)
     {
         $this->typesense = $typesense;
         $this->config = $config;
+        $this->auditor = $auditor;
     }
 
     /**
@@ -260,7 +267,7 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      */
     public function search(Builder $builder): mixed
     {
-        return $this->performSearch($builder, $this->filterSearchParams($this->buildSearchParams($builder, 1, $builder->limit)));
+        return $this->audited($builder, $this->filterSearchParams($this->buildSearchParams($builder, 1, $builder->limit)));
     }
 
     /**
@@ -272,7 +279,29 @@ class TypesenseEngine extends Engine implements SupportsSemanticSearch
      */
     public function paginate(Builder $builder, $perPage, $page): mixed
     {
-        return $this->performSearch($builder, $this->filterSearchParams($this->buildSearchParams($builder, $page, $perPage)));
+        return $this->audited($builder, $this->filterSearchParams($this->buildSearchParams($builder, $page, $perPage)));
+    }
+
+    /**
+     * Run the search and, when search auditing is enabled, record it.
+     */
+    private function audited(Builder $builder, array $params): mixed
+    {
+        if ($this->auditor === null) {
+            return $this->performSearch($builder, $params);
+        }
+
+        $started = microtime(true);
+        $results = $this->performSearch($builder, $params);
+
+        $this->auditor->record(
+            $builder->index ?: $builder->model->searchableAs(),
+            $params,
+            $results,
+            (microtime(true) - $started) * 1000,
+        );
+
+        return $results;
     }
 
     /**

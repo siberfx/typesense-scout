@@ -77,6 +77,22 @@ return [
 
     'collection_cache_ttl' => env('TYPESENSE_COLLECTION_CACHE_TTL'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Search Audit Log
+    |--------------------------------------------------------------------------
+    |
+    | Logs every Scout search (collection, q, query_by, filter_by, page,
+    | found, user id, duration) to a channel. Off by default: search terms can
+    | hold personal data, so match the channel's retention to your policy.
+    |
+    */
+
+    'audit' => [
+        'enabled' => env('TYPESENSE_AUDIT_ENABLED', false),
+        'channel' => env('TYPESENSE_AUDIT_CHANNEL'),
+    ],
+
     'connections' => [
 
         'default' => [

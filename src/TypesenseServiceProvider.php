@@ -13,6 +13,7 @@ use Siberfx\Typesense\Engines\TypesenseEngine;
 use Siberfx\Typesense\Mixin\BuilderMixin;
 use Siberfx\Typesense\Standalone\TypesenseManager;
 use Siberfx\Typesense\Support\ClientSettings;
+use Siberfx\Typesense\Support\SearchAuditor;
 use Typesense\Client;
 
 /**
@@ -33,7 +34,11 @@ class TypesenseServiceProvider extends ServiceProvider
         // The engine shares the Typesense singleton (and so its client and
         // collection cache) with the Typesense facade.
         $this->app[EngineManager::class]->extend('typesense', static function ($app) {
-            return new TypesenseEngine($app->make(Typesense::class), Config::get('scout.typesense', []));
+            return new TypesenseEngine(
+                $app->make(Typesense::class),
+                Config::get('scout.typesense', []),
+                SearchAuditor::fromConfig((array) Config::get('typesense.audit', [])),
+            );
         });
 
         $this->registerMacros();
