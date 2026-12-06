@@ -32,6 +32,7 @@ admin API wrappers — and a standalone `TypesenseDirect` client for talking to 
 - [Installation](#installation)
 - [Usage](#usage)
 - [Standalone Typesense (without Scout)](#standalone-typesense-without-scout)
+- [Production checklist](#production-checklist)
 - [API reference and contract testing](#api-reference-and-contract-testing)
 - [Migrating from siberfx/laravel-typesense](#migrating-from-siberfxlaravel-typesense)
 - [Testing](#testing)
@@ -947,6 +948,52 @@ $c->curationSets()->upsert('promos', [
 // Legacy analytics surface (alongside analytics())
 $c->analyticsV1()->rules()->retrieve();
 ```
+
+## Production checklist
+
+Run through this before going live, and add `php artisan typesense:check` to your
+deploy pipeline and monitoring.
+
+**Keys**
+
+- [ ] Keep the admin key out of the cached config: point `TYPESENSE_API_KEY_FILE` at a
+      secret file (Docker/Kubernetes secret, `/run/secrets/...`) instead of setting
+      `TYPESENSE_API_KEY`. The file is read when the client is built, so
+      `php artisan config:cache` stores only its path. `api_key` wins when both are set.
+- [ ] Sign scoped keys with a separate key that allows only `documents:search`. The
+      package refuses to sign with the client's own key, because a scoped key inherits
+      every permission of its parent.
+- [ ] Rotate keys periodically: create the new key, deploy it, then delete the old one
+      with `Typesense::deleteApiKey($id)`. Scoped keys signed with the old parent stop
+      working when it is deleted, so give them a short `expires_at`.
+
+**Requests**
+
+- [ ] Keep `escape_filter_values` on (the default), so request input passed to `where()`
+      cannot rewrite `filter_by`.
+- [ ] Set timeouts. `connection_timeout_seconds` (default 2) limits the connect, and
+      `request_timeout_seconds` (default 60) limits a whole request. Raise the request
+      timeout for large imports, or lower it for search-only web traffic.
+- [ ] Review rate-limit handling (`config/typesense.php`, `rate_limit`). A 429 is retried
+      up to `max_retries` times after the server's `Retry-After`, as long as that wait is
+      under `max_wait_seconds` (default 5).
+- [ ] In queue workers and Octane, set `TYPESENSE_COLLECTION_CACHE_TTL` (seconds) so a
+      collection that was dropped and recreated elsewhere is looked up again.
+
+**Monitoring**
+
+- [ ] Send Typesense requests to their own channel: `TYPESENSE_LOG_ENABLED=true`,
+      `TYPESENSE_LOG_CHANNEL=typesense`. Failed requests log as `warning` (4xx) or
+      `error` (5xx / network). Alert on repeated 401s (bad or rotated key) and 429s
+      (rate limiting). Keys, query strings and bodies are never logged.
+- [ ] Turn on the search audit log only where you need it: `TYPESENSE_AUDIT_ENABLED=true`,
+      `TYPESENSE_AUDIT_CHANNEL=audit`. Each Scout search logs its collection, `q`,
+      `filter_by`, result count and user id. Search terms can hold personal data, so set
+      the channel's retention to match your policy.
+- [ ] Monitor `php artisan typesense:check`. It exits with 1 when the configuration is
+      invalid, the cluster is unreachable or the key is rejected. It warns about filter
+      escaping turned off, unset timeouts and an inline key in production.
+      `--connection=name` checks a standalone connection.
 
 ## API reference and contract testing
 
