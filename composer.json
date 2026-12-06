@@ -64,7 +64,8 @@
         "phpunit/phpunit": "^12.0|^13.4",
         "vlucas/phpdotenv": "^5.7",
         "phpstan/phpstan": "^2.1",
-        "pestphp/pest": "^4.7.8"
+        "pestphp/pest": "^4.7.8",
+        "laravel/pint": "^1.32"
     },
     "config": {
         "platform": {
@@ -78,7 +79,14 @@
     "scripts": {
         "test": "pest --testsuite Unit",
         "test:integration": "pest --testsuite Integration",
-        "analyse": "phpstan analyse --memory-limit=1G"
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "lint": "pint --test",
+        "lint:fix": "pint",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
     },
     "suggest": {
         "laravel/ai": "Required to generate embeddings for semantic() / hybrid() searches (embedding driver laravel-ai)."
