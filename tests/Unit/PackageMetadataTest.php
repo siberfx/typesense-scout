@@ -22,6 +22,6 @@ test('guzzle 7 and 8 are runtime requirements', function () {
     $require = $this->composer()['require'];
 
     expect($require)->toHaveKey('guzzlehttp/guzzle');
-    expect($require['guzzlehttp/guzzle'])->toBe('^7.8|^8.0');
+    expect($require['guzzlehttp/guzzle'])->toBe('^7.19.1|^8.8.1');
     expect($require)->not->toHaveKey('php-http/guzzle7-adapter');
 });

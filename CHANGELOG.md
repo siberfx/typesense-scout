@@ -4,7 +4,25 @@ All notable changes to `siberfx/typesense-scout` will be documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-20
+
+Major release: PHP 8.3 is dropped and the Laravel and Guzzle floors move to patched versions.
+
+### Breaking
+- **PHP 8.3 is no longer supported.** `composer.json` requires `php ^8.4`. CI tests PHP 8.4 and 8.5.
+  Stay on `1.13.x` if you must run PHP 8.3.
+- **Laravel floors raised:** `illuminate/*` requires `^12.77|^13.48` (was `^12.69|^13.30`).
+  Apps on earlier patch releases must update Laravel first.
+- **Guzzle floor raised:** `guzzlehttp/guzzle` requires `^7.19.1|^8.8.1` (was `^7.8|^8.0`).
+- `php-http/client-common` requires `^2.7.4` (was `^2.7.2`).
+
+### Changed
+- Dev dependencies are current; `composer audit` reports no advisories.
+- `SearchResult::facet()` uses `array_find()` (PHP 8.4).
+
+### Not yet supported
+- **PHP 8.6.** The only paratest release that allows it requires PHPUnit 13.5.x, which has an open
+  security advisory, so it cannot be resolved securely yet.
 
 ## [1.13.0] - 2026-12-06
 

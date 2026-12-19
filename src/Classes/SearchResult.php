@@ -74,18 +74,18 @@ final class SearchResult implements ArrayAccess, Countable
      */
     public function facet(string $field): array
     {
-        foreach ($this->facetCounts as $facet) {
-            if (($facet['field_name'] ?? null) === $field) {
-                $counts = [];
-                foreach ($facet['counts'] ?? [] as $count) {
-                    $counts[(string) ($count['value'] ?? '')] = (int) ($count['count'] ?? 0);
-                }
+        $facet = array_find($this->facetCounts, fn ($facet): bool => ($facet['field_name'] ?? null) === $field);
 
-                return $counts;
-            }
+        if ($facet === null) {
+            return [];
         }
 
-        return [];
+        $counts = [];
+        foreach ($facet['counts'] ?? [] as $count) {
+            $counts[(string) ($count['value'] ?? '')] = (int) ($count['count'] ?? 0);
+        }
+
+        return $counts;
     }
 
     public function isEmpty(): bool
